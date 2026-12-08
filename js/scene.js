@@ -305,43 +305,52 @@ const Scene = (() => {
     const look = Math.max(-1, Math.min(1, (cam.tx - 800) / 450)) * 6;
     cx.save(); cx.translate(x, y); cx.scale(s, s);
     // shadow
-    cx.fillStyle = "rgba(0,0,0,0.32)"; cx.beginPath(); cx.ellipse(40, 4, 160, 16, 0, 0, Math.PI * 2); cx.fill();
-    // sheathed sword laid beside, never drawn
-    cx.lineCap = "round";
-    cx.strokeStyle = tone("#141114"); cx.lineWidth = 8; cx.beginPath(); cx.moveTo(84, 1); cx.lineTo(206, -7); cx.stroke();
-    cx.strokeStyle = tone("#2b2420"); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(48, 4); cx.lineTo(78, 1.5); cx.stroke();
-    cx.strokeStyle = tone("#d8cfb8", 0.7); cx.lineWidth = 1; for (let k = 0; k < 4; k++) { cx.beginPath(); cx.moveTo(52 + k * 7, 1); cx.lineTo(56 + k * 7, 6); cx.stroke(); }
-    cx.fillStyle = tone("#a8874a"); cx.beginPath(); cx.ellipse(80, 1, 3, 9, -0.06, 0, Math.PI * 2); cx.fill();
-    // hakama, legs crossed
-    cx.fillStyle = tone("#2b2f3a"); cx.beginPath(); cx.moveTo(-92, 2); cx.quadraticCurveTo(-98, -26, -56, -36); cx.lineTo(60, -36); cx.quadraticCurveTo(100, -26, 94, 2); cx.closePath(); cx.fill();
-    cx.strokeStyle = tone("#1c1f27"); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-60, -20); cx.quadraticCurveTo(-20, -8, 0, -22); cx.moveTo(10, -20); cx.quadraticCurveTo(40, -6, 70, -18); cx.stroke();
-    // haori (jacket), breathing
-    cx.fillStyle = tone("#2e3d63"); cx.beginPath(); cx.moveTo(-58, -28); cx.bezierCurveTo(-68, -80, -54, -120 - b, -24, -130 - b); cx.lineTo(26, -130 - b); cx.bezierCurveTo(54, -118 - b, 64, -80, 58, -28); cx.closePath(); cx.fill();
-    cx.fillStyle = tone("#7a4b2a"); cx.fillRect(-57, -46, 114, 8);
-    // a small crest on the back
-    cx.strokeStyle = tone("#e8e0cc", 0.75); cx.lineWidth = 1.6; cx.beginPath(); cx.arc(0, -100 - b, 7, 0, Math.PI * 2); cx.stroke();
-    cx.fillStyle = tone("#e8e0cc", 0.75); for (let k = 0; k < 3; k++) { const a = k * 2.094 - 1.57; cx.beginPath(); cx.arc(Math.cos(a) * 3.2, -100 - b + Math.sin(a) * 3.2, 1.6, 0, Math.PI * 2); cx.fill(); }
-    // sleeves, stirring in the wind
-    const sl = tone("#28365a");
-    cx.fillStyle = sl; cx.beginPath(); cx.moveTo(-36, -122 - b); cx.quadraticCurveTo(-82, -104, -84 + w1 * 0.3, -44); cx.lineTo(-56, -38); cx.quadraticCurveTo(-50, -84, -26, -108 - b); cx.closePath(); cx.fill();
-    cx.beginPath(); cx.moveTo(36, -122 - b); cx.quadraticCurveTo(80, -104, 84 + w1 * 0.2, -44); cx.lineTo(58, -38); cx.quadraticCurveTo(52, -84, 28, -108 - b); cx.closePath(); cx.fill();
-    cx.fillStyle = tone("#c79a76"); cx.beginPath(); cx.ellipse(-70, -36, 8, 5, 0.2, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.ellipse(72, -36, 8, 5, -0.2, 0, Math.PI * 2); cx.fill();
-    // collar and head
-    cx.fillStyle = tone("#ddd3c2"); cx.beginPath(); cx.moveTo(-24, -129 - b); cx.lineTo(-8, -122 - b); cx.lineTo(-28, -114 - b); cx.closePath(); cx.fill();
-    cx.fillStyle = tone("#16110f"); cx.beginPath(); cx.arc(-4, -146 - b, 18, 0, Math.PI * 2); cx.fill();
-    cx.fillStyle = tone("#c99a78"); cx.beginPath(); cx.ellipse(-17 + look, -142 - b, 6, 11, 0, 0, Math.PI * 2); cx.fill();
-    // straw kasa hat with weave lines
-    const rimY = -156 - b, ap = -194 - b;
-    cx.fillStyle = tone("#b2945c"); cx.beginPath(); cx.moveTo(-82, rimY + 4); cx.quadraticCurveTo(-6, ap - 8, 70, rimY + 4); cx.quadraticCurveTo(-6, rimY + 15, -82, rimY + 4); cx.fill();
-    cx.strokeStyle = tone("#8a7046"); cx.lineWidth = 1;
-    for (let k = -4; k <= 4; k++) { cx.beginPath(); cx.moveTo(-6, ap + 4); cx.quadraticCurveTo(-6 + k * 10, rimY - 10, -6 + k * 18, rimY + 7); cx.stroke(); }
-    cx.strokeStyle = tone("#6f5a38"); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-82, rimY + 4); cx.quadraticCurveTo(-6, rimY + 15, 70, rimY + 4); cx.stroke();
-    // hat cord fluttering behind
-    cx.strokeStyle = tone("#8a2f2a"); cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(18, rimY + 10); cx.bezierCurveTo(38, rimY + 18 + w1, 58, rimY + 8 + w2, 82, rimY + 16 + w3); cx.stroke();
-    // rim light from the scene's accent
-    cx.strokeStyle = rgba(accent, 0.5); cx.lineWidth = 1.6;
-    cx.beginPath(); cx.moveTo(-82, rimY + 4); cx.quadraticCurveTo(-6, ap - 8, 70, rimY + 4); cx.stroke();
-    cx.beginPath(); cx.moveTo(-36, -122 - b); cx.quadraticCurveTo(-82, -104, -84 + w1 * 0.3, -44); cx.stroke();
+    cx.fillStyle = "rgba(0,0,0,0.32)"; cx.beginPath(); cx.ellipse(10, 4, 150, 15, 0, 0, Math.PI * 2); cx.fill();
+    cx.lineCap = "round"; cx.lineJoin = "round";
+    // slim black trousers, legs crossed; boot toes show at the knees
+    cx.fillStyle = tone("#17171b"); cx.beginPath(); cx.moveTo(-86, 0); cx.quadraticCurveTo(-92, -22, -48, -32); cx.lineTo(50, -32); cx.quadraticCurveTo(94, -22, 88, 0); cx.closePath(); cx.fill();
+    cx.strokeStyle = tone("#0c0c0f"); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-58, -16); cx.quadraticCurveTo(-24, -6, -2, -20); cx.moveTo(8, -18); cx.quadraticCurveTo(40, -6, 66, -16); cx.stroke();
+    cx.fillStyle = tone("#0b0b0d"); cx.beginPath(); cx.ellipse(-84, -6, 12, 8, -0.3, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.ellipse(86, -6, 12, 8, 0.3, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = tone("#4a4744", 0.5); cx.lineWidth = 1.2; cx.beginPath(); cx.arc(-84, -6, 10, 3.6, 4.6); cx.stroke(); cx.beginPath(); cx.arc(86, -6, 10, 4.8, 5.8); cx.stroke();
+    // slim black turtleneck, breathing
+    cx.fillStyle = tone("#1b1b20"); cx.beginPath(); cx.moveTo(-42, -30); cx.bezierCurveTo(-48, -70, -46, -112 - b, -18, -124 - b); cx.lineTo(20, -124 - b); cx.bezierCurveTo(48, -112 - b, 50, -70, 44, -30); cx.closePath(); cx.fill();
+    cx.strokeStyle = tone("#101014"); cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(4, -116 - b); cx.quadraticCurveTo(0, -80, 6, -36); cx.moveTo(-30, -60); cx.quadraticCurveTo(-14, -52, -4, -58); cx.stroke();
+    // arms, slim sleeves down to the knees, black gloves
+    const sl = tone("#19191e");
+    cx.fillStyle = sl; cx.beginPath(); cx.moveTo(-26, -120 - b); cx.quadraticCurveTo(-58, -108, -66 + w1 * 0.1, -44); cx.lineTo(-50, -40); cx.quadraticCurveTo(-44, -84, -20, -104 - b); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.moveTo(28, -120 - b); cx.quadraticCurveTo(60, -108, 68, -44); cx.lineTo(52, -40); cx.quadraticCurveTo(46, -84, 22, -104 - b); cx.closePath(); cx.fill();
+    cx.fillStyle = tone("#0a0a0c"); cx.beginPath(); cx.ellipse(-60, -36, 9, 6, 0.25, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.ellipse(62, -36, 9, 6, -0.25, 0, Math.PI * 2); cx.fill();
+    // the thin red thread on his left wrist: one of only two strong colours
+    cx.strokeStyle = tone("#9e1f24"); cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(-66, -44); cx.quadraticCurveTo(-58, -40, -51, -45); cx.stroke();
+    cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-55, -43); cx.quadraticCurveTo(-52, -38 + w2 * 0.15, -49, -35 + w2 * 0.2); cx.stroke();
+    // katana at his left hip, sheathed, the end of the scabbard showing behind him
+    cx.strokeStyle = tone("#0e0d10"); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(-30, -30); cx.lineTo(-148, -4); cx.stroke();
+    cx.strokeStyle = tone("#6b625a", 0.45); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-40, -31); cx.lineTo(-146, -8); cx.stroke();
+    cx.strokeStyle = tone("#5a4c3a"); cx.lineWidth = 3; cx.beginPath(); cx.moveTo(-40, -34); cx.lineTo(-38, -24); cx.stroke();
+    // turtleneck collar
+    cx.fillStyle = tone("#222228"); cx.beginPath(); cx.moveTo(-16, -122 - b); cx.quadraticCurveTo(0, -116 - b, 16, -122 - b); cx.lineTo(14, -134 - b); cx.quadraticCurveTo(0, -130 - b, -14, -134 - b); cx.closePath(); cx.fill();
+    // head from behind: black hair down the middle, the shaved sides a shade lighter, ear lost in shadow
+    cx.fillStyle = tone("#34302e"); cx.beginPath(); cx.arc(-1, -147 - b, 16, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = tone("#0d0b0b"); cx.beginPath(); cx.moveTo(-9, -162 - b); cx.quadraticCurveTo(-11, -146 - b, -6, -133 - b); cx.lineTo(4, -133 - b); cx.quadraticCurveTo(9, -146 - b, 7, -162 - b); cx.closePath(); cx.fill();
+    cx.fillStyle = tone("#1c1715"); cx.beginPath(); cx.ellipse(-16 + look * 0.4, -145 - b, 4, 8, 0, 0, Math.PI * 2); cx.fill();
+    // half-cropped cloak, dark earth, draped over his left shoulder; the hem stirs in the wind
+    cx.fillStyle = tone("#4e3f2e"); cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b);
+    cx.quadraticCurveTo(-62, -92, -64 + w1 * 0.4, -66); cx.lineTo(-50 + w2 * 0.3, -70); cx.lineTo(-38 + w1 * 0.2, -62); cx.lineTo(-24, -74); cx.lineTo(-10, -70);
+    cx.quadraticCurveTo(-4, -100 - b, -2, -124 - b); cx.closePath(); cx.fill();
+    cx.strokeStyle = tone("#382c20"); cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(-28, -124 - b); cx.quadraticCurveTo(-38, -100, -44, -72); cx.moveTo(-14, -120 - b); cx.quadraticCurveTo(-18, -96, -24, -76); cx.stroke();
+    cx.strokeStyle = tone("#6a5640", 0.6); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b); cx.stroke();
+    // wide black conical hat
+    const rimY = -160 - b, ap = -204 - b;
+    cx.fillStyle = tone("#141316"); cx.beginPath(); cx.moveTo(-96, rimY + 6); cx.quadraticCurveTo(-2, ap - 10, 92, rimY + 6); cx.quadraticCurveTo(-2, rimY + 18, -96, rimY + 6); cx.fill();
+    cx.strokeStyle = tone("#2a282d"); cx.lineWidth = 1;
+    for (let k = -5; k <= 5; k++) { cx.beginPath(); cx.moveTo(-2, ap + 2); cx.quadraticCurveTo(-2 + k * 10, rimY - 12, -2 + k * 18, rimY + 9); cx.stroke(); }
+    cx.strokeStyle = tone("#09090a"); cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(-96, rimY + 6); cx.quadraticCurveTo(-2, rimY + 18, 92, rimY + 6); cx.stroke();
+    // a dark hat cord, fluttering behind
+    cx.strokeStyle = tone("#262220"); cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(16, rimY + 12); cx.bezierCurveTo(36, rimY + 20 + w1, 56, rimY + 10 + w2, 80, rimY + 18 + w3); cx.stroke();
+    // rim light from the scene's accent: hat brim and the cloak's shoulder
+    cx.strokeStyle = rgba(accent, 0.55); cx.lineWidth = 1.6;
+    cx.beginPath(); cx.moveTo(-96, rimY + 6); cx.quadraticCurveTo(-2, ap - 10, 92, rimY + 6); cx.stroke();
+    cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b); cx.quadraticCurveTo(-62, -92, -64 + w1 * 0.4, -66); cx.stroke();
     cx.restore();
   }
 
