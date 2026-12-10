@@ -132,11 +132,9 @@ function showTitle() {
     h("div", { class: "row center" },
       h("button", { class: "primary", id: "btn-sit", onclick: sit }, "Sit here"),
       h("button", { class: "link", onclick: openSceneSheet }, "Change the weather"),
-      h("button", { class: "link", onclick: renGift }, `Ask ${guide().call} for a haiku`),
-      place().guide === "ronin" ? h("button", { class: "link", onclick: remember }, RONIN_PAST.ask) : null));
+      h("button", { class: "link", onclick: renGift }, `Ask ${guide().call} for a haiku`)));
 }
 function changePlace(d) {
-  Scene.memory(false);
   S.place = (S.place + d + PLACES.length) % PLACES.length; store.set("tb-place", S.place);
   sceneCfg = loadScene(); applyScene(); showTitle(); $(d > 0 ? "#next-place" : "#prev-place").focus();
 }
@@ -275,21 +273,8 @@ function finish() {
       h("button", { class: "link", onclick: () => speak(entry.lines) }, "Hear it"),
       h("button", { class: "link", onclick: e => copy(entry, e.currentTarget) }, "Copy"),
       h("button", { class: "link", onclick: showTitle }, "Choose another place"),
-      h("button", { class: "link", onclick: openScroll }, "Open your scroll"),
-      place().guide === "ronin" ? h("button", { class: "link", onclick: remember }, RONIN_PAST.ask) : null),
+      h("button", { class: "link", onclick: openScroll }, "Open your scroll")),
     h("p", { class: "count", style: "margin:0" }, "Saved to your scroll."));
-  focusFirst("#panel .primary");
-}
-/* A memory from the ronin's past: the scene goes to old sepia and he is drawn as he was. */
-let memIdx = -1;
-function remember() {
-  S.phase = "memory"; Music.start(); Scene.memory(true); Scene.camHome();
-  memIdx = (memIdx + 1) % RONIN_PAST.lines.length;
-  middle.className = "poem-wrap"; middle.replaceChildren();
-  $("#scene").setAttribute("aria-label", RONIN_PAST.label);
-  say(RONIN_PAST.lines[memIdx], h("div", { class: "row" },
-    h("button", { class: "primary", onclick: () => { Scene.memory(false); applyScene(); showTitle(); } }, RONIN_PAST.back),
-    memIdx < RONIN_PAST.lines.length - 1 ? h("button", { class: "link", onclick: remember }, "Go on") : null));
   focusFirst("#panel .primary");
 }
 function renGift() {

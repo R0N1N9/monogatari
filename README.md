@@ -12,12 +12,7 @@ eye. You build a haiku one line at a time, and every poem you finish goes into y
 
 In **Moon Dunes**, a desert at night, a different guide sits with you: **the ronin**, a lone
 wanderer in black with a red armband on his right upper arm and a flat, triangular black hat,
-about as wide as Ren's, that rises to a sharp point. He wears a compact chest pack on a harness (from behind
-you see its straps crossing his back). In the dunes you can **ask the ronin about before**: the
-scene turns to old sepia and he appears as he was, before the hat and the desert, when he stood
-with the Valkyrie: bareheaded with his undercut, a cropped dark brown jacket with a high collar,
-a pistol in his waistband at six o'clock, and a red thread on his left wrist, the only colour left
-in the memory.
+about as wide as Ren's, that rises to a sharp point.
 
 It runs in any modern browser and installs as an app on phones and desktops (PWA). After the
 first visit it works offline.

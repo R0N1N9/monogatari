@@ -172,18 +172,6 @@ const REN = {
   thinking: "Let me look a little longer…",
 };
 
-/* The ronin's memories, shown in Moon Dunes. Kept short and spare: the story behind them is still being written. */
-const RONIN_PAST = {
-  ask: "Ask the ronin about before",
-  lines: [
-    "That was before. Before the hat, before the sand. Back when I stood with the Valkyrie.",
-    "No hat then. A pistol at my back instead of a sword at my hip, and a red thread on my wrist.",
-    "Some nights the desert hands me back a piece of that time. Then the wind takes it again.",
-  ],
-  back: "Come back to the dunes",
-  label: "A memory: the ronin years ago, bareheaded, in a cropped brown jacket with a high collar, a pistol at the small of his back and a red thread on his left wrist.",
-};
-
 const TIME_LABELS = { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
 const WEATHER_LABELS = { clear: "Clear", rain: "Rain", snow: "Snow", leaves: "Falling leaves", sand: "Blowing sand" };
 const DEFAULT_WEATHERS = ["clear", "rain", "snow", "leaves"];
