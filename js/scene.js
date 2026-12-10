@@ -449,18 +449,18 @@ const Scene = (() => {
     cx.beginPath(); cx.moveTo(-66, -56); cx.quadraticCurveTo(-76, -58 + w2 * 0.3, -86 + w1 * 0.4, -52 + w3 * 0.4); cx.stroke();
     cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(-66, -54); cx.quadraticCurveTo(-74, -48 + w3 * 0.25, -82 + w2 * 0.3, -42 + w1 * 0.3); cx.stroke();
     cx.strokeStyle = rgba(accent, 0.45); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-67, -60); cx.lineTo(-47, -56); cx.stroke();
-    // the black hat: a wide, straight-sided cone rising to a sharp point
-    const rimY = -160 - b, ap = -222 - b, tipX = -2;
-    cx.fillStyle = tone("#121114"); cx.beginPath(); cx.moveTo(-100, rimY + 6); cx.lineTo(tipX, ap); cx.lineTo(96, rimY + 6); cx.quadraticCurveTo(-2, rimY + 18, -100, rimY + 6); cx.closePath(); cx.fill();
+    // the black hat: a wide, flat triangle, straight sides rising to a sharp point, a straight brim
+    const rimY = -152 - b, ap = rimY - 58, tipX = -2, HW = 132, L = tipX - HW, Rr = tipX + HW;
+    cx.fillStyle = tone("#121114"); cx.beginPath(); cx.moveTo(L, rimY); cx.lineTo(tipX, ap); cx.lineTo(Rr, rimY); cx.quadraticCurveTo(tipX, rimY + 5, L, rimY); cx.closePath(); cx.fill();
     cx.strokeStyle = tone("#2a282d"); cx.lineWidth = 1;
-    for (let k = -5; k <= 5; k++) { cx.beginPath(); cx.moveTo(tipX, ap + 4); cx.lineTo(tipX + k * 18.5, rimY + 9 - Math.abs(k) * 0.4); cx.stroke(); }
-    cx.strokeStyle = tone("#08080a"); cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(-100, rimY + 6); cx.quadraticCurveTo(-2, rimY + 18, 96, rimY + 6); cx.stroke();
-    cx.fillStyle = tone("#08080a"); cx.beginPath(); cx.moveTo(tipX - 3, ap + 8); cx.lineTo(tipX, ap - 5); cx.lineTo(tipX + 3, ap + 8); cx.closePath(); cx.fill(); // the point itself
+    for (let k = -6; k <= 6; k++) { cx.beginPath(); cx.moveTo(tipX, ap + 4); cx.lineTo(tipX + k * HW / 6.4, rimY + 1); cx.stroke(); }
+    cx.strokeStyle = tone("#08080a"); cx.lineWidth = 2.6; cx.beginPath(); cx.moveTo(L, rimY); cx.quadraticCurveTo(tipX, rimY + 5, Rr, rimY); cx.stroke();
+    cx.fillStyle = tone("#08080a"); cx.beginPath(); cx.moveTo(tipX - 3, ap + 7); cx.lineTo(tipX, ap - 4); cx.lineTo(tipX + 3, ap + 7); cx.closePath(); cx.fill(); // the point itself
     // a dark hat cord, fluttering behind
-    cx.strokeStyle = tone("#262220"); cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(16, rimY + 12); cx.bezierCurveTo(36, rimY + 20 + w1, 56, rimY + 10 + w2, 80, rimY + 18 + w3); cx.stroke();
+    cx.strokeStyle = tone("#262220"); cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(16, rimY + 4); cx.bezierCurveTo(40, rimY + 14 + w1, 70, rimY + 6 + w2, 100, rimY + 14 + w3); cx.stroke();
     // rim light from the scene's accent: hat brim and the cloak's shoulder
     cx.strokeStyle = rgba(accent, 0.55); cx.lineWidth = 1.6;
-    cx.beginPath(); cx.moveTo(-100, rimY + 6); cx.lineTo(tipX, ap - 5); cx.lineTo(96, rimY + 6); cx.stroke();
+    cx.beginPath(); cx.moveTo(L, rimY); cx.lineTo(tipX, ap - 4); cx.lineTo(Rr, rimY); cx.stroke();
     cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b); cx.quadraticCurveTo(-62, -92, -64 + w1 * 0.4, -66); cx.stroke();
   }
 
