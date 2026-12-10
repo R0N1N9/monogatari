@@ -407,7 +407,7 @@ const Scene = (() => {
   }
 
   /* The ronin: a lone wanderer in black, a short earth-coloured cloak over his left shoulder,
-     a red armband on his left arm, a black hat with a sharp point. He sits in the dunes, facing the scene. */
+     a red armband on his right upper arm, a flat black triangular hat with a sharp point. He sits in the dunes, facing the scene. */
   function drawRonin(t, b, w1, w2, w3, look) {
     // shadow
     cx.fillStyle = "rgba(0,0,0,0.32)"; cx.beginPath(); cx.ellipse(10, 4, 150, 15, 0, 0, Math.PI * 2); cx.fill();
@@ -441,23 +441,26 @@ const Scene = (() => {
     cx.quadraticCurveTo(-4, -100 - b, -2, -124 - b); cx.closePath(); cx.fill();
     cx.strokeStyle = tone("#382c20"); cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(-28, -124 - b); cx.quadraticCurveTo(-38, -100, -44, -72); cx.moveTo(-14, -120 - b); cx.quadraticCurveTo(-18, -96, -24, -76); cx.stroke();
     cx.strokeStyle = tone("#6a5640", 0.6); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b); cx.stroke();
-    // the red armband on his left forearm, just below the cloak, its tied ends lifting in the wind:
+    // the red armband high on his right arm, its tied ends lifting in the wind:
     // with the hat, the one thing you know him by, and the only strong colour on him
-    cx.fillStyle = tone("#a3212a"); cx.beginPath(); cx.moveTo(-67, -60); cx.lineTo(-47, -56); cx.lineTo(-46, -49); cx.lineTo(-66, -52); cx.closePath(); cx.fill();
-    cx.strokeStyle = tone("#6e1218"); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-66, -56); cx.lineTo(-47, -52.5); cx.stroke();
-    cx.strokeStyle = tone("#a3212a"); cx.lineWidth = 2.4;
-    cx.beginPath(); cx.moveTo(-66, -56); cx.quadraticCurveTo(-76, -58 + w2 * 0.3, -86 + w1 * 0.4, -52 + w3 * 0.4); cx.stroke();
-    cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(-66, -54); cx.quadraticCurveTo(-74, -48 + w3 * 0.25, -82 + w2 * 0.3, -42 + w1 * 0.3); cx.stroke();
-    cx.strokeStyle = rgba(accent, 0.45); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-67, -60); cx.lineTo(-47, -56); cx.stroke();
-    // the black hat: a wide, flat triangle, straight sides rising to a sharp point, a straight brim
-    const rimY = -152 - b, ap = rimY - 58, tipX = -2, HW = 132, L = tipX - HW, Rr = tipX + HW;
+    { // wrapped across the arm, square to the way it hangs, a little round where it turns out of sight
+      const o = -b * 0.5;
+      cx.fillStyle = tone("#a3212a"); cx.beginPath(); cx.moveTo(41, -90 + o); cx.quadraticCurveTo(49, -95 + o, 54.5, -97 + o); cx.lineTo(57.5, -90.5 + o); cx.quadraticCurveTo(51, -88 + o, 44, -83.5 + o); cx.closePath(); cx.fill();
+      cx.strokeStyle = tone("#6e1218"); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(42.5, -86.8 + o); cx.quadraticCurveTo(50, -91 + o, 56, -93.8 + o); cx.stroke();
+      cx.strokeStyle = tone("#a3212a"); cx.lineWidth = 2.2;
+      cx.beginPath(); cx.moveTo(56, -94 + o); cx.quadraticCurveTo(64, -95 + w2 * 0.3, 72 + w1 * 0.4, -90 + w3 * 0.4); cx.stroke();
+      cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(56.5, -92 + o); cx.quadraticCurveTo(63, -86 + w3 * 0.25, 69 + w2 * 0.3, -80 + w1 * 0.3); cx.stroke();
+      cx.strokeStyle = rgba(accent, 0.45); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(41, -90 + o); cx.quadraticCurveTo(49, -95 + o, 54.5, -97 + o); cx.stroke();
+    }
+    // the black hat: a flat triangle about as wide as Ren's, straight sides rising to a sharp point
+    const rimY = -152 - b, ap = rimY - 34, tipX = -4, HW = 78, L = tipX - HW, Rr = tipX + HW;
     cx.fillStyle = tone("#121114"); cx.beginPath(); cx.moveTo(L, rimY); cx.lineTo(tipX, ap); cx.lineTo(Rr, rimY); cx.quadraticCurveTo(tipX, rimY + 5, L, rimY); cx.closePath(); cx.fill();
     cx.strokeStyle = tone("#2a282d"); cx.lineWidth = 1;
     for (let k = -6; k <= 6; k++) { cx.beginPath(); cx.moveTo(tipX, ap + 4); cx.lineTo(tipX + k * HW / 6.4, rimY + 1); cx.stroke(); }
     cx.strokeStyle = tone("#08080a"); cx.lineWidth = 2.6; cx.beginPath(); cx.moveTo(L, rimY); cx.quadraticCurveTo(tipX, rimY + 5, Rr, rimY); cx.stroke();
     cx.fillStyle = tone("#08080a"); cx.beginPath(); cx.moveTo(tipX - 3, ap + 7); cx.lineTo(tipX, ap - 4); cx.lineTo(tipX + 3, ap + 7); cx.closePath(); cx.fill(); // the point itself
     // a dark hat cord, fluttering behind
-    cx.strokeStyle = tone("#262220"); cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(16, rimY + 4); cx.bezierCurveTo(40, rimY + 14 + w1, 70, rimY + 6 + w2, 100, rimY + 14 + w3); cx.stroke();
+    cx.strokeStyle = tone("#262220"); cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(14, rimY + 4); cx.bezierCurveTo(34, rimY + 12 + w1, 54, rimY + 4 + w2, 78, rimY + 12 + w3); cx.stroke();
     // rim light from the scene's accent: hat brim and the cloak's shoulder
     cx.strokeStyle = rgba(accent, 0.55); cx.lineWidth = 1.6;
     cx.beginPath(); cx.moveTo(L, rimY); cx.lineTo(tipX, ap - 4); cx.lineTo(Rr, rimY); cx.stroke();

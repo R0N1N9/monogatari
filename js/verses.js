@@ -179,6 +179,6 @@ const DEFAULT_WEATHERS = ["clear", "rain", "snow", "leaves"];
 /* Who sits beside you. "who" is the speaker label; "call" is how buttons and notes name them. */
 const GUIDES = {
   ren: { who: "Ren", call: "Ren", mon: "蓮", persona: "Ren, a gentle retired ronin who traded the sword for a brush" },
-  ronin: { who: "The ronin", call: "the ronin", mon: "浪", persona: "a quiet wandering ronin dressed in black, with a red armband and a sharp black hat, who sits alone in the desert at night; spare, low, kind words" },
+  ronin: { who: "The ronin", call: "the ronin", mon: "浪", persona: "a quiet wandering ronin dressed in black, with a red armband on his right upper arm and a flat, pointed black hat, who sits alone in the desert at night; spare, low, kind words" },
 };
 const FOG_LABELS = ["No fog", "Light fog", "Thick fog"];

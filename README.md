@@ -11,7 +11,8 @@ sword for a brush, in a painted place. You choose what to look at, and the camer
 eye. You build a haiku one line at a time, and every poem you finish goes into your **Scroll**.
 
 In **Moon Dunes**, a desert at night, a different guide sits with you: **the ronin**, a lone
-wanderer in black with a red armband and a wide black hat that rises to a sharp point.
+wanderer in black with a red armband on his right upper arm and a flat, triangular black hat,
+about as wide as Ren's, that rises to a sharp point.
 
 It runs in any modern browser and installs as an app on phones and desktops (PWA). After the
 first visit it works offline.
