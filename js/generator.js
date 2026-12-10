@@ -18,6 +18,7 @@ const Gen = (() => {
     rain: [["in the rain", 3], ["through the rain", 3]],
     snow: [["in the snow", 3], ["under the snow", 4]],
     leaves: [],
+    sand: [["in the wind", 3], ["through blown sand", 3]],
     clear: [],
   };
   const FOGWX = [["in the fog", 3], ["through the mist", 3]];
@@ -59,6 +60,21 @@ const Gen = (() => {
       np: [["the lake", 2, 0], ["the ice", 2, 0], ["the frozen lake", 4, 0], ["the still lake", 3, 0], ["the water", 3, 0]],
       v: [["sleeps", "sleep", 1], ["waits", "wait", 1], ["holds still", "hold still", 2], ["shines", "shine", 1], ["listens", "listen", 2], ["keeps quiet", "keep quiet", 3]],
       pp: [["from shore to shore", 4], ["beneath the sky", 4], ["in the cold", 3], ["below the pines", 4]],
+    },
+    dunes: {
+      np: [["the dunes", 2, 1], ["the sand", 2, 0], ["one dune", 2, 0], ["the pale crest", 3, 0], ["the long dunes", 3, 1], ["a sand ridge", 3, 0]],
+      v: [["rests", "rest", 1], ["drifts", "drift", 1], ["shifts", "shift", 1], ["waits", "wait", 1], ["glows", "glow", 1], ["sleeps", "sleep", 1], ["lies still", "lie still", 2], ["rolls on", "roll on", 2]],
+      pp: [["under the moon", 4], ["in long waves", 3], ["to the far ridge", 4], ["all around", 3]],
+    },
+    tree: {
+      np: [["the dead tree", 3, 0], ["the dry tree", 3, 0], ["bare branches", 3, 1], ["one bare limb", 3, 0], ["the old tree", 3, 0]],
+      v: [["stands", "stand", 1], ["waits", "wait", 1], ["reaches", "reach", 2], ["holds on", "hold on", 2], ["points up", "point up", 2], ["keeps watch", "keep watch", 2]],
+      pp: [["on the crest", 3], ["against the stars", 4], ["in the sand", 3], ["above the dunes", 4]],
+    },
+    sand: {
+      np: [["the sand", 2, 0], ["blown sand", 2, 0], ["fine sand", 2, 0], ["each grain", 2, 0], ["the dune crest", 3, 0]],
+      v: [["drifts", "drift", 1], ["hisses", "hiss", 2], ["runs", "run", 1], ["streams", "stream", 1], ["settles", "settle", 2], ["blows", "blow", 1]],
+      pp: [["down the slope", 3], ["over the crest", 4], ["across the dunes", 4], ["at my feet", 3]],
     },
     peaks: {
       np: [["the far hills", 3, 1], ["the mountains", 3, 1], ["the ridges", 3, 1], ["a far peak", 3, 0], ["the old hills", 3, 1]],
@@ -163,7 +179,7 @@ const Gen = (() => {
   function lines(subject, count, n, ctx, avoid = []) {
     const key = keyFor(subject, ctx), lex = S[key];
     if (!lex) return [];
-    const c = { ...ctx, self: key === "rain" ? ["rain"] : key === "snow" ? ["snow"] : key === "leaves" ? ["leaves"] : key === "fog" ? ["fog", "mist"] : null };
+    const c = { ...ctx, self: key === "rain" ? ["rain"] : key === "snow" ? ["snow"] : key === "leaves" ? ["leaves"] : key === "sand" || key === "dunes" ? ["sand"] : key === "fog" ? ["fog", "mist"] : null };
     const seen = new Set(avoid), res = [];
     for (let i = 0; i < 600 && res.length < n; i++) {
       const l = fill(pick(TEMPLATES), lex, c, count);

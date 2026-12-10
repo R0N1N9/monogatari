@@ -16,7 +16,7 @@ const Ideas = (() => {
 
   function prompt(c) {
     return [
-      "You help someone write a haiku for peace of mind. You speak as Ren, a gentle retired ronin who traded the sword for a brush.",
+      `You help someone write a haiku for peace of mind. You speak as ${(GUIDES[c.guide] || GUIDES.ren).persona}.`,
       `Scene: ${c.place} (${c.setting}). Season: ${c.season}. Time: ${c.time}. Weather: ${c.weather}. Fog: ${c.fog}.`,
       c.subject ? `They are looking at: ${c.subject}.` : "",
       c.feeling ? `For the last line they chose the feeling: ${c.feeling}.` : "",
@@ -55,9 +55,9 @@ const Ideas = (() => {
     return { prompts: sh(pool).slice(0, 3), lines: sh(lines).slice(0, 2) };
   }
   return {
-    /** c: {place, setting, season, time, weather, fog, subject, feeling, lines[], count, ideas[], bank[], shown[]} */
+    /** c: {guide, place, setting, season, time, weather, fog, subject, feeling, lines[], count, ideas[], bank[], shown[]} */
     async get(c, signal) {
-      const ask = { place: c.place, setting: c.setting, season: c.season, time: c.time, weather: c.weather, fog: c.fog,
+      const ask = { guide: c.guide === "ronin" ? "ronin" : "ren", place: c.place, setting: c.setting, season: c.season, time: c.time, weather: c.weather, fog: c.fog,
                     subject: c.subject || "", feeling: c.feeling || "", lines: c.lines, count: c.count };
       const a = await viaSample(ask, signal); if (a) return { ...a, source: "claude" };
       const b = await viaEndpoint(ask, signal); if (b) return { ...b, source: "claude" };

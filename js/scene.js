@@ -1,8 +1,8 @@
 "use strict";
 /* The painting. Everything is drawn procedurally on one canvas in a 1600x900 "world" with a camera.
    Lighting: each time of day multiplies the base (daylight) colours and sets the sky; distant ridges
-   fade into the horizon colour; fog adds haze and drifting banks. Ren is drawn in screen space,
-   sitting beside the viewer in the foreground. */
+   fade into the horizon colour; fog adds haze and drifting banks. The guide (Ren, or the ronin in
+   the dunes) is drawn in screen space, sitting beside the viewer in the foreground. */
 const Scene = (() => {
   const W = 1600, H = 900;
   const cv = document.getElementById("scene"), cx = cv.getContext("2d");
@@ -66,6 +66,24 @@ const Scene = (() => {
     for (const [tx, ty] of tips) for (let i = 0; i < 9; i++) leaves.push([tx + (r() - 0.5) * 70, ty + (r() - 0.5) * 46, 8 + r() * 16, r()]);
     return { segs, leaves, baseY: y };
   }
+  // A row of dunes. Each crest has a long, gentle windward slope on its right and a short, steep slip
+  // face on its left (the wind comes from the right); where two dunes meet, the lower one gives way.
+  function dune(seed, base, amp, gap, step = 8) {
+    const r = rng(seed), crests = [];
+    for (let x = -900 + r() * gap; x < 2600; x += gap * (0.7 + r() * 0.6))
+      crests.push({ x, h: amp * (0.55 + r() * 0.45), lw: gap * (0.35 + r() * 0.2), ww: gap * (0.9 + r() * 0.5) });
+    const pts = [];
+    for (let x = -900; x <= 2500; x += step) {
+      let hgt = 0;
+      for (const c of crests) {
+        const d = x - c.x, u = d < 0 ? -d / c.lw : d / c.ww;
+        if (u < 1) hgt = Math.max(hgt, c.h * (1 - Math.pow(u, d < 0 ? 1.15 : 1.7)));
+      }
+      pts.push([x, base - hgt]);
+    }
+    for (const c of crests) { c.i = Math.max(0, Math.min(pts.length - 1, Math.round((c.x + 900) / step))); c.y = pts[c.i][1]; }
+    return { pts, crests: crests.filter(c => Math.abs(pts[c.i][1] - (base - c.h)) < 0.5) };
+  }
   function grassField(r, n, y0, spread, lenMax) {
     const g = [];
     for (let k = 0; k < n; k++) { const y = y0 + Math.pow(r(), 0.8) * spread; g.push([-500 + r() * 2600, y, 10 + r() * lenMax * Math.max(0.3, (y - y0 + 40) / spread), r() * 6, r()]); }
@@ -88,6 +106,15 @@ const Scene = (() => {
       g.grass = grassField(r, 300, 720, 190, 30);
       g.puddles = [[880, 820, 120, 16], [1350, 860, 160, 18], [560, 875, 90, 12]];
       g.ripples = [];
+    } else if (p.id === "dunes") {
+      g.ridges = [ridge(41, 540, 60), ridge(42, 575, 45), ridge(43, 600, 25)];
+      g.ridgeCol = ["#7a6f86", "#655b70", "#544a5c"];
+      // Dune layers, back to front: sharp crests, soft hollows, each a little taller and warmer.
+      g.dunes = [[51, 615, 40, 380, "#c9ae86"], [52, 670, 70, 520, "#cfb185"], [53, 750, 95, 680, "#d4b384"], [54, 860, 90, 900, "#d8b582"]]
+        .map(([sd, base, amp, gap, col]) => ({ ...dune(sd, base, amp, gap), col }));
+      const best = g.dunes[1].pts.reduce((a, q) => (Math.abs(q[0] - 1080) < Math.abs(a[0] - 1080) ? q : a));
+      g.tree = makeTree(9, best[0], best[1] + 4, 52, 4, 1.1);
+      g.ripples = Array.from({ length: 70 }, () => [-300 + r() * 2200, 790 + r() * 110, 30 + r() * 70, r()]);
     } else {
       g.ridges = [ridge(31, 480, 110), ridge(32, 540, 80), ridge(33, 590, 40)];
       g.ridgeCol = ["#8fa3c4", "#6f84a8", "#566a8e"];
@@ -102,6 +129,7 @@ const Scene = (() => {
     partKind = w;
     if (w === "leaves") parts = Array.from({ length: 46 }, () => ({ x: R() * 1800 - 100, y: R() * 900, s: 5 + R() * 6, a: R() * 6, v: 0.4 + R() * 0.6, c: ["#c8432f", "#e07a3a", "#a8322a", "#e9a24a"][(R() * 4) | 0] }));
     else if (w === "rain") parts = Array.from({ length: 260 }, () => ({ x: R() * 2600 - 500, y: R() * 1000, v: 9 + R() * 8, l: 14 + R() * 22 }));
+    else if (w === "sand") parts = Array.from({ length: 240 }, () => ({ x: R() * 2600 - 500, y: 560 + R() * 360, v: 5 + R() * 7, l: 14 + R() * 50, a: 0.3 + R() * 0.45 }));
     else if (w === "snow") parts = Array.from({ length: 170 }, () => ({ x: R() * 2600 - 500, y: R() * 1000, s: 1 + R() * 2.6, v: 0.3 + R() * 0.8, a: R() * 6 }));
     else parts = [];
   }
@@ -252,6 +280,40 @@ const Scene = (() => {
     drawGrass(geo, t, ["#7f8ca8", "#6b7896", "#9aa6bd"]);
   }
 
+  function drawDunes(geo, t) {
+    drawRidges(geo, false);
+    const moonX = light.T.cel.x;
+    geo.dunes.forEach((d, i) => {
+      const pts = d.pts, lit = toneHex(d.col), haze = Math.max(0, 0.45 - i * 0.14) + cfg.fog * 0.12;
+      fillRidge(pts, mix(lit, light.horizon, haze));
+      // The side of each crest turned away from the sun or moon falls into shadow: a wedge between
+      // the slope and a curve that runs from the crest down the face of the dune.
+      cx.fillStyle = rgba(mix(toneHex("#2e2536"), light.horizon, haze * 0.6), 0.55);
+      for (const c of d.crests) {
+        const dir = c.x < moonX ? -1 : 1;
+        let j = c.i; while (j + dir > 0 && j + dir < pts.length - 1 && pts[j + dir][1] >= pts[j][1] - 0.01) j += dir;
+        const hx = pts[j][0], hy = pts[j][1]; if (Math.abs(hx - c.x) < 20) continue;
+        cx.beginPath(); cx.moveTo(c.x, c.y);
+        for (let q = c.i + dir; q !== j + dir; q += dir) cx.lineTo(pts[q][0], pts[q][1]);
+        cx.quadraticCurveTo(c.x + (hx - c.x) * 0.12, hy + 170, c.x, c.y);
+        cx.closePath(); cx.fill();
+      }
+      // soft fade to the next layer, and the crest line catching the light
+      const top = Math.min(...d.crests.map(c => c.y)), g = cx.createLinearGradient(0, top + 60, 0, top + 300); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(10,8,14,${0.2 + i * 0.06})`);
+      cx.fillStyle = g; cx.fillRect(-1200, top + 60, 4000, 400);
+      cx.strokeStyle = rgba(accent, 0.18 + i * 0.05); cx.lineWidth = 1.2; cx.beginPath(); pts.forEach(([x, y], j) => (j ? cx.lineTo(x, y) : cx.moveTo(x, y))); cx.stroke();
+      if (i === 1) {
+        const tr = geo.tree; cx.strokeStyle = mix(toneHex("#1d1714"), light.horizon, 0.12); cx.lineCap = "round";
+        for (const [x1, y1, x2, y2, w] of tr.segs) { cx.lineWidth = w * 0.7; cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke(); }
+      }
+    });
+    // wind ripples in the near sand
+    cx.lineWidth = 1.4; cx.lineCap = "round";
+    for (const [x, y, w, v] of geo.ripples) {
+      cx.strokeStyle = tone(v > 0.5 ? "#8e7656" : "#efd9b0", 0.28);
+      cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + w / 2, y - 5 - v * 4, x + w, y + 1); cx.stroke();
+    }
+  }
   function drawWeather(t, dt) {
     if (partKind !== cfg.weather) makeParts();
     const m = settings.gentle ? 0.35 : 1, step = dt * 60 * m;
@@ -265,6 +327,14 @@ const Scene = (() => {
       cx.strokeStyle = tone("#d2e1e6", cfg.time === "night" ? 0.6 : 0.38); cx.lineWidth = 1.2; cx.beginPath();
       for (const p of parts) { p.y += p.v * step; p.x += p.v * 0.18 * step; if (p.y > 950) { p.y = -40 - Math.random() * 100; p.x = Math.random() * 2600 - 500; } cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.l * 0.18, p.y - p.l); }
       cx.stroke();
+    } else if (cfg.weather === "sand") {
+      cx.lineCap = "round"; cx.lineWidth = 1.2;
+      for (const p of parts) {
+        p.x += p.v * step; p.y += Math.sin(t * 2 + p.x * 0.01) * 0.15 * step;
+        if (p.x > 2200) { p.x = -500 - Math.random() * 200; p.y = 560 + Math.random() * 360; }
+        cx.strokeStyle = rgba(mix(toneHex("#e6cfa4"), "#e6cfa4", 0.35), p.a); cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.l, p.y + 1); cx.stroke();
+      }
+      band(800, 120, rgba(mix(toneHex("#d8bf94"), "#d8bf94", 0.3), 0.2)); band(700, 90, rgba(mix(toneHex("#d8bf94"), "#d8bf94", 0.3), 0.12));
     } else if (cfg.weather === "snow") {
       cx.fillStyle = tone("#f6f8ff");
       for (const p of parts) { p.y += p.v * step; p.a += dt * m; p.x += Math.sin(p.a) * 0.4 * m; if (p.y > 920) { p.y = -10; p.x = Math.random() * 2600 - 500; } cx.globalAlpha = Math.min(1, 0.5 + p.s * 0.15 + (cfg.time === "night" ? 0.2 : 0)); cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, Math.PI * 2); cx.fill(); }
@@ -281,7 +351,7 @@ const Scene = (() => {
       cx.restore();
     }
   }
-  function hasFireflies() { return cfg.time === "night" && cfg.weather === "clear" && PLACES[placeIdx].id !== "pine"; }
+  function hasFireflies() { return cfg.time === "night" && cfg.weather === "clear" && PLACES[placeIdx].id !== "pine" && PLACES[placeIdx].id !== "dunes"; }
   function drawFog(t) {
     if (!cfg.fog) return;
     const a = cfg.fog === 2 ? 0.34 : 0.18;
@@ -294,16 +364,51 @@ const Scene = (() => {
     cx.fillStyle = rgba(light.fogCol, cfg.fog * 0.06); cx.fillRect(-1200, -1200, 4000, 3200);
   }
 
-  /* Ren sits beside you, in the foreground, facing the scene. */
-  function drawRen(t) {
-    if (!settings.ren) return;
-    if (t - panelCheck > 0.25) { panelCheck = t; const p = document.getElementById("panel"); panelTop = p ? p.getBoundingClientRect().top : vh; }
-    const narrow = vw < 1100;
-    const s = Math.min(1.2, Math.max(0.5, vh / 900)) * (narrow ? 0.62 : 0.9);
-    const x = vw - 180 * s - (cam.x - 800) * 0.025, y = narrow ? Math.min(vh - 8, panelTop - 4) : vh - 14 * s;
-    const b = Math.sin(t * 0.8) * 1.6, w1 = Math.sin(t * 2.1) * 6, w2 = Math.sin(t * 2.7 + 1) * 8, w3 = Math.sin(t * 3.3 + 2) * 10;
-    const look = Math.max(-1, Math.min(1, (cam.tx - 800) / 450)) * 6;
-    cx.save(); cx.translate(x, y); cx.scale(s, s);
+  /* Ren: the retired ronin in the straw hat, the sword laid in the grass beside him. */
+  function drawRen(t, b, w1, w2, w3, look) {
+    // shadow
+    cx.fillStyle = "rgba(0,0,0,0.32)"; cx.beginPath(); cx.ellipse(40, 4, 160, 16, 0, 0, Math.PI * 2); cx.fill();
+    // sheathed sword laid beside, never drawn
+    cx.lineCap = "round";
+    cx.strokeStyle = tone("#141114"); cx.lineWidth = 8; cx.beginPath(); cx.moveTo(84, 1); cx.lineTo(206, -7); cx.stroke();
+    cx.strokeStyle = tone("#2b2420"); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(48, 4); cx.lineTo(78, 1.5); cx.stroke();
+    cx.strokeStyle = tone("#d8cfb8", 0.7); cx.lineWidth = 1; for (let k = 0; k < 4; k++) { cx.beginPath(); cx.moveTo(52 + k * 7, 1); cx.lineTo(56 + k * 7, 6); cx.stroke(); }
+    cx.fillStyle = tone("#a8874a"); cx.beginPath(); cx.ellipse(80, 1, 3, 9, -0.06, 0, Math.PI * 2); cx.fill();
+    // hakama, legs crossed
+    cx.fillStyle = tone("#2b2f3a"); cx.beginPath(); cx.moveTo(-92, 2); cx.quadraticCurveTo(-98, -26, -56, -36); cx.lineTo(60, -36); cx.quadraticCurveTo(100, -26, 94, 2); cx.closePath(); cx.fill();
+    cx.strokeStyle = tone("#1c1f27"); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-60, -20); cx.quadraticCurveTo(-20, -8, 0, -22); cx.moveTo(10, -20); cx.quadraticCurveTo(40, -6, 70, -18); cx.stroke();
+    // haori (jacket), breathing
+    cx.fillStyle = tone("#2e3d63"); cx.beginPath(); cx.moveTo(-58, -28); cx.bezierCurveTo(-68, -80, -54, -120 - b, -24, -130 - b); cx.lineTo(26, -130 - b); cx.bezierCurveTo(54, -118 - b, 64, -80, 58, -28); cx.closePath(); cx.fill();
+    cx.fillStyle = tone("#7a4b2a"); cx.fillRect(-57, -46, 114, 8);
+    // a small crest on the back
+    cx.strokeStyle = tone("#e8e0cc", 0.75); cx.lineWidth = 1.6; cx.beginPath(); cx.arc(0, -100 - b, 7, 0, Math.PI * 2); cx.stroke();
+    cx.fillStyle = tone("#e8e0cc", 0.75); for (let k = 0; k < 3; k++) { const a = k * 2.094 - 1.57; cx.beginPath(); cx.arc(Math.cos(a) * 3.2, -100 - b + Math.sin(a) * 3.2, 1.6, 0, Math.PI * 2); cx.fill(); }
+    // sleeves, stirring in the wind
+    const sl = tone("#28365a");
+    cx.fillStyle = sl; cx.beginPath(); cx.moveTo(-36, -122 - b); cx.quadraticCurveTo(-82, -104, -84 + w1 * 0.3, -44); cx.lineTo(-56, -38); cx.quadraticCurveTo(-50, -84, -26, -108 - b); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.moveTo(36, -122 - b); cx.quadraticCurveTo(80, -104, 84 + w1 * 0.2, -44); cx.lineTo(58, -38); cx.quadraticCurveTo(52, -84, 28, -108 - b); cx.closePath(); cx.fill();
+    cx.fillStyle = tone("#c79a76"); cx.beginPath(); cx.ellipse(-70, -36, 8, 5, 0.2, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.ellipse(72, -36, 8, 5, -0.2, 0, Math.PI * 2); cx.fill();
+    // collar and head
+    cx.fillStyle = tone("#ddd3c2"); cx.beginPath(); cx.moveTo(-24, -129 - b); cx.lineTo(-8, -122 - b); cx.lineTo(-28, -114 - b); cx.closePath(); cx.fill();
+    cx.fillStyle = tone("#16110f"); cx.beginPath(); cx.arc(-4, -146 - b, 18, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = tone("#c99a78"); cx.beginPath(); cx.ellipse(-17 + look, -142 - b, 6, 11, 0, 0, Math.PI * 2); cx.fill();
+    // straw kasa hat with weave lines
+    const rimY = -156 - b, ap = -194 - b;
+    cx.fillStyle = tone("#b2945c"); cx.beginPath(); cx.moveTo(-82, rimY + 4); cx.quadraticCurveTo(-6, ap - 8, 70, rimY + 4); cx.quadraticCurveTo(-6, rimY + 15, -82, rimY + 4); cx.fill();
+    cx.strokeStyle = tone("#8a7046"); cx.lineWidth = 1;
+    for (let k = -4; k <= 4; k++) { cx.beginPath(); cx.moveTo(-6, ap + 4); cx.quadraticCurveTo(-6 + k * 10, rimY - 10, -6 + k * 18, rimY + 7); cx.stroke(); }
+    cx.strokeStyle = tone("#6f5a38"); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-82, rimY + 4); cx.quadraticCurveTo(-6, rimY + 15, 70, rimY + 4); cx.stroke();
+    // hat cord fluttering behind
+    cx.strokeStyle = tone("#8a2f2a"); cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(18, rimY + 10); cx.bezierCurveTo(38, rimY + 18 + w1, 58, rimY + 8 + w2, 82, rimY + 16 + w3); cx.stroke();
+    // rim light from the scene's accent
+    cx.strokeStyle = rgba(accent, 0.5); cx.lineWidth = 1.6;
+    cx.beginPath(); cx.moveTo(-82, rimY + 4); cx.quadraticCurveTo(-6, ap - 8, 70, rimY + 4); cx.stroke();
+    cx.beginPath(); cx.moveTo(-36, -122 - b); cx.quadraticCurveTo(-82, -104, -84 + w1 * 0.3, -44); cx.stroke();
+  }
+
+  /* The ronin: a lone wanderer in black, a short earth-coloured cloak over his left shoulder,
+     a red armband on his left arm, a black hat with a sharp point. He sits in the dunes, facing the scene. */
+  function drawRonin(t, b, w1, w2, w3, look) {
     // shadow
     cx.fillStyle = "rgba(0,0,0,0.32)"; cx.beginPath(); cx.ellipse(10, 4, 150, 15, 0, 0, Math.PI * 2); cx.fill();
     cx.lineCap = "round"; cx.lineJoin = "round";
@@ -320,9 +425,6 @@ const Scene = (() => {
     cx.fillStyle = sl; cx.beginPath(); cx.moveTo(-26, -120 - b); cx.quadraticCurveTo(-58, -108, -66 + w1 * 0.1, -44); cx.lineTo(-50, -40); cx.quadraticCurveTo(-44, -84, -20, -104 - b); cx.closePath(); cx.fill();
     cx.beginPath(); cx.moveTo(28, -120 - b); cx.quadraticCurveTo(60, -108, 68, -44); cx.lineTo(52, -40); cx.quadraticCurveTo(46, -84, 22, -104 - b); cx.closePath(); cx.fill();
     cx.fillStyle = tone("#0a0a0c"); cx.beginPath(); cx.ellipse(-60, -36, 9, 6, 0.25, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.ellipse(62, -36, 9, 6, -0.25, 0, Math.PI * 2); cx.fill();
-    // the thin red thread on his left wrist: one of only two strong colours
-    cx.strokeStyle = tone("#9e1f24"); cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(-66, -44); cx.quadraticCurveTo(-58, -40, -51, -45); cx.stroke();
-    cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-55, -43); cx.quadraticCurveTo(-52, -38 + w2 * 0.15, -49, -35 + w2 * 0.2); cx.stroke();
     // katana at his left hip, sheathed, the end of the scabbard showing behind him
     cx.strokeStyle = tone("#0e0d10"); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(-30, -30); cx.lineTo(-148, -4); cx.stroke();
     cx.strokeStyle = tone("#6b625a", 0.45); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-40, -31); cx.lineTo(-146, -8); cx.stroke();
@@ -339,18 +441,40 @@ const Scene = (() => {
     cx.quadraticCurveTo(-4, -100 - b, -2, -124 - b); cx.closePath(); cx.fill();
     cx.strokeStyle = tone("#382c20"); cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(-28, -124 - b); cx.quadraticCurveTo(-38, -100, -44, -72); cx.moveTo(-14, -120 - b); cx.quadraticCurveTo(-18, -96, -24, -76); cx.stroke();
     cx.strokeStyle = tone("#6a5640", 0.6); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b); cx.stroke();
-    // wide black conical hat
-    const rimY = -160 - b, ap = -204 - b;
-    cx.fillStyle = tone("#141316"); cx.beginPath(); cx.moveTo(-96, rimY + 6); cx.quadraticCurveTo(-2, ap - 10, 92, rimY + 6); cx.quadraticCurveTo(-2, rimY + 18, -96, rimY + 6); cx.fill();
+    // the red armband on his left forearm, just below the cloak, its tied ends lifting in the wind:
+    // with the hat, the one thing you know him by, and the only strong colour on him
+    cx.fillStyle = tone("#a3212a"); cx.beginPath(); cx.moveTo(-67, -60); cx.lineTo(-47, -56); cx.lineTo(-46, -49); cx.lineTo(-66, -52); cx.closePath(); cx.fill();
+    cx.strokeStyle = tone("#6e1218"); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-66, -56); cx.lineTo(-47, -52.5); cx.stroke();
+    cx.strokeStyle = tone("#a3212a"); cx.lineWidth = 2.4;
+    cx.beginPath(); cx.moveTo(-66, -56); cx.quadraticCurveTo(-76, -58 + w2 * 0.3, -86 + w1 * 0.4, -52 + w3 * 0.4); cx.stroke();
+    cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(-66, -54); cx.quadraticCurveTo(-74, -48 + w3 * 0.25, -82 + w2 * 0.3, -42 + w1 * 0.3); cx.stroke();
+    cx.strokeStyle = rgba(accent, 0.45); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-67, -60); cx.lineTo(-47, -56); cx.stroke();
+    // the black hat: a wide, straight-sided cone rising to a sharp point
+    const rimY = -160 - b, ap = -222 - b, tipX = -2;
+    cx.fillStyle = tone("#121114"); cx.beginPath(); cx.moveTo(-100, rimY + 6); cx.lineTo(tipX, ap); cx.lineTo(96, rimY + 6); cx.quadraticCurveTo(-2, rimY + 18, -100, rimY + 6); cx.closePath(); cx.fill();
     cx.strokeStyle = tone("#2a282d"); cx.lineWidth = 1;
-    for (let k = -5; k <= 5; k++) { cx.beginPath(); cx.moveTo(-2, ap + 2); cx.quadraticCurveTo(-2 + k * 10, rimY - 12, -2 + k * 18, rimY + 9); cx.stroke(); }
-    cx.strokeStyle = tone("#09090a"); cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(-96, rimY + 6); cx.quadraticCurveTo(-2, rimY + 18, 92, rimY + 6); cx.stroke();
+    for (let k = -5; k <= 5; k++) { cx.beginPath(); cx.moveTo(tipX, ap + 4); cx.lineTo(tipX + k * 18.5, rimY + 9 - Math.abs(k) * 0.4); cx.stroke(); }
+    cx.strokeStyle = tone("#08080a"); cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(-100, rimY + 6); cx.quadraticCurveTo(-2, rimY + 18, 96, rimY + 6); cx.stroke();
+    cx.fillStyle = tone("#08080a"); cx.beginPath(); cx.moveTo(tipX - 3, ap + 8); cx.lineTo(tipX, ap - 5); cx.lineTo(tipX + 3, ap + 8); cx.closePath(); cx.fill(); // the point itself
     // a dark hat cord, fluttering behind
     cx.strokeStyle = tone("#262220"); cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(16, rimY + 12); cx.bezierCurveTo(36, rimY + 20 + w1, 56, rimY + 10 + w2, 80, rimY + 18 + w3); cx.stroke();
     // rim light from the scene's accent: hat brim and the cloak's shoulder
     cx.strokeStyle = rgba(accent, 0.55); cx.lineWidth = 1.6;
-    cx.beginPath(); cx.moveTo(-96, rimY + 6); cx.quadraticCurveTo(-2, ap - 10, 92, rimY + 6); cx.stroke();
+    cx.beginPath(); cx.moveTo(-100, rimY + 6); cx.lineTo(tipX, ap - 5); cx.lineTo(96, rimY + 6); cx.stroke();
     cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b); cx.quadraticCurveTo(-62, -92, -64 + w1 * 0.4, -66); cx.stroke();
+  }
+
+  /* The guide sits beside you, in the foreground, facing the scene: Ren in most places, the ronin in the dunes. */
+  function drawGuide(t) {
+    if (!settings.ren) return;
+    if (t - panelCheck > 0.25) { panelCheck = t; const p = document.getElementById("panel"); panelTop = p ? p.getBoundingClientRect().top : vh; }
+    const narrow = vw < 1100;
+    const s = Math.min(1.2, Math.max(0.5, vh / 900)) * (narrow ? 0.62 : 0.9);
+    const x = vw - 180 * s - (cam.x - 800) * 0.025, y = narrow ? Math.min(vh - 8, panelTop - 4) : vh - 14 * s;
+    const b = Math.sin(t * 0.8) * 1.6, w1 = Math.sin(t * 2.1) * 6, w2 = Math.sin(t * 2.7 + 1) * 8, w3 = Math.sin(t * 3.3 + 2) * 10;
+    const look = Math.max(-1, Math.min(1, (cam.tx - 800) / 450)) * 6;
+    cx.save(); cx.translate(x, y); cx.scale(s, s);
+    (PLACES[placeIdx].guide === "ronin" ? drawRonin : drawRen)(t, b, w1, w2, w3, look);
     cx.restore();
   }
 
@@ -420,11 +544,11 @@ const Scene = (() => {
     cx.save(); cx.translate(vw / 2, vh / 2); cx.scale(bs, bs); cx.translate(-vx, -vy);
     const geo = GEO[placeIdx];
     drawSky(t);
-    if (geo.id === "maple") drawMaple(geo, t); else if (geo.id === "bamboo") drawBamboo(geo, t, dt); else drawPine(geo, t);
+    if (geo.id === "maple") drawMaple(geo, t); else if (geo.id === "bamboo") drawBamboo(geo, t, dt); else if (geo.id === "dunes") drawDunes(geo, t); else drawPine(geo, t);
     drawWeather(t, dt);
     drawFog(t);
     cx.restore();
-    drawRen(t);
+    drawGuide(t);
     const vg = cx.createRadialGradient(vw / 2, vh * 0.45, Math.min(vw, vh) * 0.35, vw / 2, vh / 2, Math.max(vw, vh) * 0.8);
     vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.5)"); cx.fillStyle = vg; cx.fillRect(0, 0, vw, vh);
     if (fade > 0) { cx.fillStyle = `rgba(8,9,12,${fade})`; cx.fillRect(0, 0, vw, vh); fade = Math.max(0, fade - dt * 1.6); }

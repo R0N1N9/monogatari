@@ -10,16 +10,20 @@ A calm haiku game for peace of mind. You sit beside **Ren**, a retired ronin who
 sword for a brush, in a painted place. You choose what to look at, and the camera follows your
 eye. You build a haiku one line at a time, and every poem you finish goes into your **Scroll**.
 
+In **Moon Dunes**, a desert at night, a different guide sits with you: **the ronin**, a lone
+wanderer in black with a red armband and a wide black hat that rises to a sharp point.
+
 It runs in any modern browser and installs as an app on phones and desktops (PWA). After the
 first visit it works offline.
 
 ## How it plays
 
-1. **Choose a place:** Maple Hill, Bamboo Shrine or Pine Lake.
-2. **Set the scene** (optional): dawn, day, dusk or night; clear, rain, snow or falling leaves;
+1. **Choose a place:** Maple Hill, Bamboo Shrine, Pine Lake or Moon Dunes.
+2. **Set the scene** (optional): dawn, day, dusk or night; clear, rain, snow or falling leaves
+   (clear or blowing sand in the dunes);
    no fog, light fog or thick fog. What you can write about changes with it: the moon at night,
    fireflies on clear summer nights, the fog when it rolls in.
-3. **Sit and breathe** with Ren (skippable).
+3. **Sit and breathe** with Ren, or the ronin in the dunes (skippable).
 4. **Line 1 (5 syllables):** pick what draws your eye. The camera moves to it, and you choose one
    of three lines about it.
 5. **Line 2 (7 syllables):** look somewhere else.
@@ -101,9 +105,9 @@ To point the app at an ideas endpoint on another origin, set
 ```
 index.html              page shell
 css/style.css           interface
-js/verses.js            places, subjects, verse bank, feelings, Ren's lines (all hand-counted)
+js/verses.js            places, guides, subjects, verse bank, feelings, Ren's lines (all hand-counted)
 js/generator.js         Ren's generator: new 5- and 7-syllable lines from templates and word lists
-js/scene.js             procedural painting, lighting, weather, fog, camera, look-around, Ren
+js/scene.js             procedural painting, lighting, weather, fog, camera, look-around, Ren and the ronin
 js/music.js             generative music and ambience
 js/ideas.js             "Ask Ren for ideas": Claude (artifact or server) or Ren's notebook
 js/app.js               flow, Scroll, settings
@@ -114,5 +118,5 @@ server.mjs              zero-config Node server for the app and the endpoint
 docs/PLAN.md            design plan and roadmap
 ```
 
-The places, Ren and all the art and music are original. The game is inspired by the haiku
+The places, Ren, the ronin and all the art and music are original. The game is inspired by the haiku
 moments in open-world samurai games, not a recreation of any of them.

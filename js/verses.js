@@ -4,7 +4,7 @@
 
 const PLACES = [
   {
-    id: "maple", name: "Maple Hill", season: "Autumn", accent: "#e8a25c",
+    id: "maple", guide: "ren", name: "Maple Hill", season: "Autumn", accent: "#e8a25c",
     defaults: { time: "dusk", weather: "leaves", fog: 0 },
     peaksLabel: "Far mountains",
     setting: "a grassy hill with an old red maple and silver pampas grass, mountains beyond",
@@ -20,7 +20,7 @@ const PLACES = [
     },
   },
   {
-    id: "bamboo", name: "Bamboo Shrine", season: "Early summer", accent: "#9fceaa",
+    id: "bamboo", guide: "ren", name: "Bamboo Shrine", season: "Early summer", accent: "#9fceaa",
     defaults: { time: "day", weather: "rain", fog: 1 },
     peaksLabel: "Distant hills",
     setting: "a small shrine with a tall bamboo grove, a moss-covered stone lantern and an old red gate",
@@ -39,7 +39,7 @@ const PLACES = [
     },
   },
   {
-    id: "pine", name: "Pine Lake", season: "Winter", accent: "#b4cbef",
+    id: "pine", guide: "ren", name: "Pine Lake", season: "Winter", accent: "#b4cbef",
     defaults: { time: "night", weather: "snow", fog: 0 },
     peaksLabel: "Snowy peaks",
     setting: "a frozen lake with an old snow-laden pine on the shore and snowy peaks beyond",
@@ -52,6 +52,25 @@ const PLACES = [
       lake: { label: "The frozen lake", cam: [980, 660, 1.5],
         five: ["the lake, glass and still", "ice holds the whole sky", "a frozen mirror", "the lake falls silent"],
         seven: ["under ice, the water waits", "no ripple, no sound at all", "the lake keeps the whole sky still", "cold stillness from shore to shore"] },
+    },
+  },
+  {
+    id: "dunes", guide: "ronin", name: "Moon Dunes", season: "Dry season", accent: "#d8b98a",
+    defaults: { time: "night", weather: "clear", fog: 0 },
+    weathers: ["clear", "sand"],
+    peaksLabel: "Far ridges",
+    nightFive: ["the full moon rises", "moonlight on the sand", "the moon, white and still", "the moon, round and full"],
+    setting: "deep sand dunes under a wide night sky, one dead tree on a crest, dark rock ridges far off",
+    greet: ["Sit. The sand still holds the day's heat. Out here no one asks where you are going.",
+            "You found me. Few do. The dunes move a little every night, and nobody minds.",
+            "Sit down. Keep your voice low. The desert can hear a long way."],
+    subjects: {
+      dunes: { label: "The dunes", cam: [880, 640, 1.35],
+        five: ["dune after dune, pale", "the sand lies in waves", "soft ridges of sand", "the dunes, grey and still"],
+        seven: ["the wind moves a hill of sand", "each dune leans the way it's pushed", "the sand forgets every step", "pale crests and dark hollows rest"] },
+      tree: { label: "The dead tree", cam: [1180, 560, 1.6],
+        five: ["one tree, long since dead", "bare limbs on the crest", "a tree with no leaves", "the dry tree stands still"],
+        seven: ["it stopped growing and stayed on", "bare branches hold up the stars", "no leaves left to lose at all", "the old tree still points to rain"] },
     },
   },
 ];
@@ -101,6 +120,10 @@ const FOG = { label: "The fog", cam: [900, 560, 1.25],
   five: ["mist on the far hills", "the hills disappear", "white mist, slow and deep", "the path fades to grey"],
   seven: ["the world grows small and gentle", "mist erases what I fear", "only near things remain now", "clouds walk down the mountainside"],
   ideas: ["What can you no longer see?", "What is close and clear?", "How does the world feel, made smaller?"] };
+WEATHER.sand = { label: "Blowing sand", cam: [820, 640, 1.3],
+  five: ["the wind lifts the sand", "sand hisses past me", "fine sand on the wind", "the dunes start to drift"],
+  seven: ["wind takes the crest grain by grain", "sand runs like water downhill", "my footprints are gone by now", "the whole desert drifts by night"],
+  ideas: ["Listen to the sand hiss past.", "Where does the blown sand settle?", "What would you let the wind smooth over?"] };
 const FIREFLIES = { label: "Fireflies", cam: [700, 700, 1.45],
   five: ["fireflies drift and blink", "small lights in the dark", "one firefly, then two", "green sparks, soft and slow"],
   seven: ["the dark is full of small lights", "fireflies write and then erase", "each one glows, then rests, then glows", "a quiet light, here, then gone"],
@@ -114,6 +137,8 @@ const SUBJECT_IDEAS = {
   gate: ["What is beyond the gate?", "How faded is the red paint?", "What would you leave at the gate?"],
   pine: ["How much snow can one branch hold?", "What stays green in the cold?", "Look at the bark, its cracks and lines."],
   lake: ["What does the ice reflect?", "What waits under the surface?", "How still can you be?"],
+  dunes: ["Find where the moonlit side meets the shadow.", "Which way has the wind been blowing?", "How long did this dune take to build?"],
+  tree: ["Trace one bare branch against the sky.", "How long since it last had leaves?", "What does it still hold up?"],
 };
 
 const FEELINGS = {
@@ -148,5 +173,12 @@ const REN = {
 };
 
 const TIME_LABELS = { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
-const WEATHER_LABELS = { clear: "Clear", rain: "Rain", snow: "Snow", leaves: "Falling leaves" };
+const WEATHER_LABELS = { clear: "Clear", rain: "Rain", snow: "Snow", leaves: "Falling leaves", sand: "Blowing sand" };
+const DEFAULT_WEATHERS = ["clear", "rain", "snow", "leaves"];
+
+/* Who sits beside you. "who" is the speaker label; "call" is how buttons and notes name them. */
+const GUIDES = {
+  ren: { who: "Ren", call: "Ren", mon: "蓮", persona: "Ren, a gentle retired ronin who traded the sword for a brush" },
+  ronin: { who: "The ronin", call: "the ronin", mon: "浪", persona: "a quiet wandering ronin dressed in black, with a red armband and a sharp black hat, who sits alone in the desert at night; spare, low, kind words" },
+};
 const FOG_LABELS = ["No fog", "Light fog", "Thick fog"];

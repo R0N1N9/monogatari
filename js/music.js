@@ -169,7 +169,7 @@ const Music = (() => {
   function applyScene() {
     if (!started) return;
     const t = ctx.currentTime, { place, time, weather, fog } = cfg;
-    const wind = (place === "bamboo" ? 0.05 : place === "pine" ? 0.1 : 0.13) * (1 + fog * 0.3);
+    const wind = (place === "bamboo" ? 0.05 : place === "pine" ? 0.1 : place === "dunes" ? 0.1 : 0.13) * (1 + fog * 0.3) * (weather === "sand" ? 2.2 : 1);
     windGain.gain.setTargetAtTime(wind, t, 1.5);
     rainGain.gain.setTargetAtTime(weather === "rain" ? 0.15 : 0, t, 1.5);
     droneGain.gain.setTargetAtTime(time === "night" ? 0.06 : time === "day" ? 0.035 : 0.05, t, 3);

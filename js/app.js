@@ -44,9 +44,15 @@ const settings = Object.assign({ sound: true, music: 0.65, nature: 0.6, text: 1,
 let scroll = store.get("tb-scroll", []);
 const S = { place: Math.min(PLACES.length - 1, store.get("tb-place", 0)), lines: [], used: [], feeling: null, author: "you", phase: "title" };
 const place = () => PLACES[S.place];
+const guide = (p = place()) => GUIDES[p.guide] || GUIDES.ren;
+const weathers = (p = place()) => p.weathers || DEFAULT_WEATHERS;
 let sceneCfg = loadScene();
 
-function loadScene() { return Object.assign({}, place().defaults, store.get("tb-scene-" + place().id, {})); }
+function loadScene() {
+  const c = Object.assign({}, place().defaults, store.get("tb-scene-" + place().id, {}));
+  if (!weathers().includes(c.weather)) c.weather = place().defaults.weather;
+  return c;
+}
 function accent() { return sceneCfg.time === "night" ? "#b9cdf0" : place().accent; }
 function conditions() {
   const bits = [place().season, TIME_LABELS[sceneCfg.time].toLowerCase()];
@@ -58,7 +64,8 @@ function applyScene() {
   Scene.set(S.place, sceneCfg, accent());
   Music.setScene({ place: place().id, ...sceneCfg });
   document.documentElement.style.setProperty("--accent", accent());
-  $("#scene").setAttribute("aria-label", `${place().name}, ${conditions()}: ${place().setting}.${settings.ren ? " Ren sits beside you." : ""}`);
+  $(".brand small").textContent = "with " + guide().call;
+  $("#scene").setAttribute("aria-label", `${place().name}, ${conditions()}: ${place().setting}.${settings.ren ? ` ${guide().who} sits beside you.` : ""}`);
 }
 function saveSettings() { store.set("tb-settings", settings); applySettings(); }
 function applySettings() {
@@ -73,7 +80,7 @@ function subjects() {
   const p = place(), list = [], c = sceneCfg;
   for (const [id, s] of Object.entries(p.subjects)) list.push({ id, ...s, ideas: SUBJECT_IDEAS[id] });
   list.push({ id: "peaks", label: p.peaksLabel, cam: [780, 470, 1.3], ...PEAKS });
-  const sky = { ...SKY[c.time] }; if (c.time === "night" && p.id !== "pine") sky.five = SKY_NIGHT_WARM;
+  const sky = { ...SKY[c.time] }; if (c.time === "night" && p.id !== "pine") sky.five = p.nightFive || SKY_NIGHT_WARM;
   list.push({ id: "sky", ...sky, cam: Scene.celCam() });
   if (c.weather !== "clear") list.push({ id: "weather", ...WEATHER[c.weather] });
   if (c.fog) list.push({ id: "fog", ...FOG });
@@ -85,15 +92,15 @@ function subjects() {
 const panel = $("#panel"), middle = $("#middle");
 function say(text, ...rest) {
   panel.replaceChildren(
-    h("div", { class: "speaker fade-in" }, h("div", { class: "mon", "aria-hidden": "true" }, "蓮"),
-      h("div", { class: "speech" }, h("div", { class: "who" }, "Ren"), h("div", { class: "say" }, text))),
+    h("div", { class: "speaker fade-in" }, h("div", { class: "mon", "aria-hidden": "true" }, guide().mon),
+      h("div", { class: "speech" }, h("div", { class: "who" }, guide().who), h("div", { class: "say" }, text))),
     ...rest);
 }
 function focusFirst(sel = "#panel .choice") { const el = $(sel); if (el) el.focus({ preventScroll: true }); }
 function poemView(done = false) {
   const p = h("div", { class: "poem" + (done ? " done" : "") });
   S.lines.forEach(l => p.append(h("span", { class: "ln in" }, l)));
-  if (done) p.append(h("span", { class: "poem-meta" }, [place().name, S.feeling && FEELINGS[S.feeling].label, S.author === "ren" ? "from Ren" : null].filter(Boolean).join(" · ")));
+  if (done) p.append(h("span", { class: "poem-meta" }, [place().name, S.feeling && FEELINGS[S.feeling].label, S.author === "ren" ? "from " + guide().call : null].filter(Boolean).join(" · ")));
   middle.className = "poem-wrap"; middle.replaceChildren(p);
   return p;
 }
@@ -125,7 +132,7 @@ function showTitle() {
     h("div", { class: "row center" },
       h("button", { class: "primary", id: "btn-sit", onclick: sit }, "Sit here"),
       h("button", { class: "link", onclick: openSceneSheet }, "Change the weather"),
-      h("button", { class: "link", onclick: renGift }, "Ask Ren for a haiku")));
+      h("button", { class: "link", onclick: renGift }, `Ask ${guide().call} for a haiku`)));
 }
 function changePlace(d) {
   S.place = (S.place + d + PLACES.length) % PLACES.length; store.set("tb-place", S.place);
@@ -159,7 +166,7 @@ function subjectChoices(onPick, prompt) {
       onmouseenter: () => Scene.camTo(...s.cam), onfocus: () => Scene.camTo(...s.cam),
     }, s.label))),
     h("div", { class: "row" },
-      h("button", { class: "link", onclick: () => onPick(pick(avail)) }, "Let Ren choose"),
+      h("button", { class: "link", onclick: () => onPick(pick(avail)) }, `Let ${guide().call} choose`),
       all.length - S.used.length > 3 ? h("button", { class: "link", onclick: () => subjectChoices(onPick, prompt) }, "Look somewhere else") : null));
   focusFirst();
 }
@@ -177,7 +184,7 @@ function verseChoices({ pool, count, prompt, back, backLabel, subject, then, gen
       h("div", { class: "row" },
         order.length > 3 || gen ? h("button", { class: "link", onclick: () => { offset += 3; render(); } }, "Other lines") : null,
         h("button", { class: "link", onclick: () => write(false) }, "In my own words"),
-        h("button", { class: "link", onclick: () => write(true) }, "Ask Ren for ideas"),
+        h("button", { class: "link", onclick: () => write(true) }, `Ask ${guide().call} for ideas`),
         h("button", { class: "link", onclick: back }, backLabel)));
     focusFirst();
   };
@@ -196,13 +203,13 @@ function ownWords({ count, back, subject, bank, shown, then, withIdeas }) {
   input.addEventListener("keydown", e => { if (e.key === "Enter" && input.value.trim()) use.click(); });
   const box = h("div", { class: "ideas", "aria-live": "polite" });
   let ctl = null;
-  const askBtn = h("button", { class: "link", onclick: () => ask() }, "Ask Ren for ideas");
+  const askBtn = h("button", { class: "link", onclick: () => ask() }, `Ask ${guide().call} for ideas`);
   async function ask() {
     if (ctl) ctl.abort(); ctl = new AbortController(); const my = ctl;
     askBtn.disabled = true; box.replaceChildren(h("p", { class: "count thinking" }, REN.thinking));
     const feeling = S.feeling ? FEELINGS[S.feeling] : null;
     const res = await Ideas.get({
-      place: place().name, setting: place().setting, season: place().season, time: sceneCfg.time,
+      guide: place().guide, place: place().name, setting: place().setting, season: place().season, time: sceneCfg.time,
       weather: WEATHER_LABELS[sceneCfg.weather], fog: FOG_LABELS[sceneCfg.fog], subject: subject ? subject.label : "",
       feeling: feeling ? feeling.label : "", lines: S.lines.slice(), count,
       ideas: subject ? subject.ideas : feeling ? feeling.ideas : [], bank, shown,
@@ -213,10 +220,10 @@ function ownWords({ count, back, subject, bank, shown, then, withIdeas }) {
       res.prompts.length ? h("ul", { class: "prompts" }, res.prompts.map(p => h("li", {}, p))) : null,
       res.lines.length ? h("div", { class: "seed-lines" }, h("span", { class: "count" }, "Start from a line, then make it yours:"),
         h("div", { class: "row" }, res.lines.map(l => h("button", { class: "seed", onclick: () => { input.value = l; upd(); input.focus(); } }, l)))) : null,
-      h("p", { class: "source" }, res.source === "claude" ? "Ideas written by Claude for this moment." : "From Ren's notebook."));
+      h("p", { class: "source" }, res.source === "claude" ? "Ideas written by Claude for this moment." : `From ${guide().call}'s notebook.`));
   }
   say(REN.own, h("div", { class: "own" }, input), cnt, box,
-    h("div", { class: "row" }, use, askBtn, h("button", { class: "link", onclick: () => { if (ctl) ctl.abort(); back(); } }, "Back to Ren's lines")));
+    h("div", { class: "row" }, use, askBtn, h("button", { class: "link", onclick: () => { if (ctl) ctl.abort(); back(); } }, `Back to ${guide().call}'s lines`)));
   upd(); input.focus();
   if (withIdeas) ask();
 }
@@ -244,7 +251,7 @@ function stepThree() {
   const fs = shuffle(Object.keys(FEELINGS)).slice(0, 3);
   say(pick(REN.third),
     h("div", { class: "choices" }, fs.map(f => h("button", { class: "choice", onclick: () => pickFeeling(f) }, FEELINGS[f].label))),
-    h("div", { class: "row" }, h("button", { class: "link", onclick: stepThree }, "Other feelings"), h("button", { class: "link", onclick: () => pickFeeling(pick(fs)) }, "Let Ren choose")));
+    h("div", { class: "row" }, h("button", { class: "link", onclick: stepThree }, "Other feelings"), h("button", { class: "link", onclick: () => pickFeeling(pick(fs)) }, `Let ${guide().call} choose`)));
   focusFirst();
 }
 function pickFeeling(f) {
@@ -315,9 +322,9 @@ function openSceneSheet() {
   };
   openDrawer(`${place().name}`, { sheet: true },
     row("Time of day", null, seg("set-time", Object.entries(TIME_LABELS), () => sceneCfg.time, v => setScene("time", v))),
-    row("Weather", null, seg("set-weather", Object.entries(WEATHER_LABELS), () => sceneCfg.weather, v => setScene("weather", v))),
+    row("Weather", null, seg("set-weather", weathers().map(w => [w, WEATHER_LABELS[w]]), () => sceneCfg.weather, v => setScene("weather", v))),
     row("Fog", null, seg("set-fog", FOG_LABELS.map((l, i) => [i, l.replace(" fog", "")]), () => sceneCfg.fog, v => setScene("fog", v))),
-    row("Ren", "Sitting beside you in the scene", seg("set-ren", [[true, "Shown"], [false, "Hidden"]], () => settings.ren, v => { settings.ren = v; saveSettings(); applyScene(); })),
+    row(guide().who, "Sitting beside you in the scene", seg("set-ren", [[true, "Shown"], [false, "Hidden"]], () => settings.ren, v => { settings.ren = v; saveSettings(); applyScene(); })),
     h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "link", onclick: () => {
       sceneCfg = Object.assign({}, place().defaults); store.set("tb-scene-" + place().id, {}); Scene.flash(); applyScene(); closeDrawer(); if (S.phase === "title") showTitle();
     } }, "Back to this place's own weather")),
@@ -343,7 +350,7 @@ function openScroll() {
           h("button", { class: "link", onclick: fill }, "Keep")) }, "Remove"));
       fill();
       return h("article", { class: "entry" }, h("div", { class: "verse" }, e.lines.join("\n")),
-        h("div", { class: "meta" }, [pl ? pl.name : e.place, e.time && TIME_LABELS[e.time], fmt(e.at), e.feeling && FEELINGS[e.feeling] ? FEELINGS[e.feeling].label : null, e.author === "ren" ? "from Ren" : null].filter(Boolean).join(" · ")), actions);
+        h("div", { class: "meta" }, [pl ? pl.name : e.place, e.time && TIME_LABELS[e.time], fmt(e.at), e.feeling && FEELINGS[e.feeling] ? FEELINGS[e.feeling].label : null, e.author === "ren" ? "from " + guide(pl || place()).call : null].filter(Boolean).join(" · ")), actions);
     }));
   };
   render();
