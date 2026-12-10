@@ -10,6 +10,25 @@ const Scene = (() => {
   const cam = { x: 800, y: 450, z: 1, tx: 800, ty: 450, tz: 1, rx: 800, ry: 450, rz: 1 };
   // (x,y,z) what is drawn; (tx,ty,tz) where it is heading; (rx,ry,rz) the subject it rests on.
   let holding = false, lastLook = -10;
+  // A memory (the ronin's past): the scene drains to an old sepia photograph, grain and all.
+  const memory = { on: false, v: 0 };
+  let grain = null;
+  function grainPattern() {
+    if (grain) return grain;
+    const g = document.createElement("canvas"); g.width = g.height = 160; const gx = g.getContext("2d"), id = gx.createImageData(160, 160);
+    for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+    gx.putImageData(id, 0, 0); return (grain = cx.createPattern(g, "repeat"));
+  }
+  function sepia(a, t) {
+    cx.save();
+    cx.globalCompositeOperation = "saturation"; cx.fillStyle = `rgba(128,128,128,${a})`; cx.fillRect(0, 0, vw, vh);
+    cx.globalCompositeOperation = "multiply"; cx.fillStyle = `rgba(222,188,140,${a * 0.75})`; cx.fillRect(0, 0, vw, vh);
+    cx.globalCompositeOperation = "screen"; cx.fillStyle = `rgba(60,44,30,${a * 0.35})`; cx.fillRect(0, 0, vw, vh);
+    cx.globalCompositeOperation = "overlay"; cx.globalAlpha = a * (settings.gentle ? 0.12 : 0.18);
+    const o = settings.gentle ? 0 : Math.floor(t * 24) % 8 * 19;
+    cx.translate(-o, -o * 0.6); cx.fillStyle = grainPattern(); cx.fillRect(0, 0, vw + 200, vh + 200);
+    cx.restore();
+  }
   let placeIdx = 0, cfg = { time: "dusk", weather: "leaves", fog: 0 }, light = null, accent = "#e8a25c";
 
   /* ---------- colour helpers ---------- */
@@ -429,6 +448,13 @@ const Scene = (() => {
     cx.strokeStyle = tone("#0e0d10"); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(-30, -30); cx.lineTo(-148, -4); cx.stroke();
     cx.strokeStyle = tone("#6b625a", 0.45); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-40, -31); cx.lineTo(-146, -8); cx.stroke();
     cx.strokeStyle = tone("#5a4c3a"); cx.lineWidth = 3; cx.beginPath(); cx.moveTo(-40, -34); cx.lineTo(-38, -24); cx.stroke();
+    // the harness of a compact chest pack, worn on the front: from behind, only its straps show,
+    // crossing in an X between his shoulder blades, with a small ring where they meet
+    cx.strokeStyle = tone("#2d2c31"); cx.lineWidth = 4.5; cx.lineCap = "butt";
+    cx.beginPath(); cx.moveTo(-24, -118 - b); cx.quadraticCurveTo(0, -96 - b * 0.6, 40, -64); cx.moveTo(26, -118 - b); cx.quadraticCurveTo(2, -96 - b * 0.6, -38, -64); cx.stroke();
+    cx.strokeStyle = tone("#3a393f"); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-24, -116 - b); cx.quadraticCurveTo(0, -94 - b * 0.6, 40, -62); cx.stroke();
+    cx.strokeStyle = tone("#55524f"); cx.lineWidth = 1.6; cx.beginPath(); cx.arc(1, -95 - b * 0.6, 3.6, 0, Math.PI * 2); cx.stroke();
+    cx.lineCap = "round";
     // turtleneck collar
     cx.fillStyle = tone("#222228"); cx.beginPath(); cx.moveTo(-16, -122 - b); cx.quadraticCurveTo(0, -116 - b, 16, -122 - b); cx.lineTo(14, -134 - b); cx.quadraticCurveTo(0, -130 - b, -14, -134 - b); cx.closePath(); cx.fill();
     // head from behind: black hair down the middle, the shaved sides a shade lighter, ear lost in shadow
@@ -467,19 +493,81 @@ const Scene = (() => {
     cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b); cx.quadraticCurveTo(-62, -92, -64 + w1 * 0.4, -66); cx.stroke();
   }
 
+  /* The ronin years ago, in a memory, before the hat and the desert: the undercut bare, a cropped
+     dark brown jacket with a high collar, a pistol in his waistband at six o'clock with the grip
+     turned to his right, and a red thread tied on his left wrist (drawn by roninThread, after the
+     memory's sepia, so it keeps its colour). */
+  function drawRoninPast(t, b, w1, w2, w3, look) {
+    // a memory keeps most of its own colour, whatever the light is like tonight
+    const tone = h => mix(toneHex(h), h, 0.65);
+    cx.fillStyle = "rgba(0,0,0,0.32)"; cx.beginPath(); cx.ellipse(10, 4, 140, 15, 0, 0, Math.PI * 2); cx.fill();
+    cx.lineCap = "round"; cx.lineJoin = "round";
+    // dark trousers, legs crossed, boots at the knees
+    cx.fillStyle = tone("#1c1a19"); cx.beginPath(); cx.moveTo(-86, 0); cx.quadraticCurveTo(-92, -22, -48, -32); cx.lineTo(50, -32); cx.quadraticCurveTo(94, -22, 88, 0); cx.closePath(); cx.fill();
+    cx.strokeStyle = tone("#0f0e0d"); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-58, -16); cx.quadraticCurveTo(-24, -6, -2, -20); cx.moveTo(8, -18); cx.quadraticCurveTo(40, -6, 66, -16); cx.stroke();
+    cx.fillStyle = tone("#0d0c0b"); cx.beginPath(); cx.ellipse(-84, -6, 12, 8, -0.3, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.ellipse(86, -6, 12, 8, 0.3, 0, Math.PI * 2); cx.fill();
+    // dark shirt under the jacket, showing between its cropped hem and the belt
+    cx.fillStyle = tone("#2a2623"); cx.beginPath(); cx.moveTo(-42, -30); cx.bezierCurveTo(-48, -70, -46, -112 - b, -18, -124 - b); cx.lineTo(20, -124 - b); cx.bezierCurveTo(48, -112 - b, 50, -70, 44, -30); cx.closePath(); cx.fill();
+    // belt
+    cx.fillStyle = tone("#121110"); cx.fillRect(-43, -38, 87, 7);
+    // the pistol, tucked in the waistband at six o'clock: the back of the slide at the belt, the grip rising out of it and turned to his right
+    cx.save(); cx.translate(2, -36); cx.rotate(0.5); // grip leaning out toward his right side
+    // the rear of the slide and the beavertail, just showing above the belt
+    cx.fillStyle = tone("#0c0c0d"); cx.beginPath(); cx.roundRect(-9, -3, 18, 7, 1.5); cx.fill();
+    // the grip, rising out of the waistband, a touch wider at the base of the magazine
+    cx.beginPath(); cx.moveTo(-5, -1); cx.lineTo(-7, -27); cx.quadraticCurveTo(-7, -30, -4, -30); cx.lineTo(6, -30); cx.quadraticCurveTo(8, -30, 8, -27); cx.lineTo(6, -1); cx.closePath(); cx.fill();
+    cx.strokeStyle = tone("#3a3836"); cx.lineWidth = 0.8; for (let k = 0; k < 5; k++) { cx.beginPath(); cx.moveTo(-4.5, -24 + k * 4.4); cx.lineTo(4.5, -24 + k * 4.4); cx.stroke(); }
+    cx.strokeStyle = rgba(mix(accent, "#c8b8a0", 0.5), 0.75); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-5, -1); cx.lineTo(-7, -27); cx.quadraticCurveTo(-7, -30, -4, -30); cx.lineTo(6, -30); cx.stroke();
+    cx.restore();
+    // cropped dark brown jacket, ending high above the belt
+    const jk = tone("#5a3d27"), jk2 = tone("#3a2719");
+    cx.fillStyle = jk; cx.beginPath(); cx.moveTo(-45, -56); cx.bezierCurveTo(-48, -84, -46, -114 - b, -18, -126 - b); cx.lineTo(20, -126 - b); cx.bezierCurveTo(48, -114 - b, 50, -84, 47, -56);
+    cx.quadraticCurveTo(1, -50, -45, -56); cx.closePath(); cx.fill();
+    cx.strokeStyle = jk2; cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(-45, -57); cx.quadraticCurveTo(1, -51, 47, -57); cx.stroke();
+    cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(1, -118 - b); cx.lineTo(1, -54); cx.moveTo(-30, -112 - b); cx.quadraticCurveTo(-34, -86, -30, -58); cx.moveTo(32, -112 - b); cx.quadraticCurveTo(36, -86, 32, -58); cx.stroke();
+    // sleeves, brown, down to dark cuffs; bare hands lost in shadow
+    cx.fillStyle = jk; cx.beginPath(); cx.moveTo(-26, -122 - b); cx.quadraticCurveTo(-58, -110, -66, -48); cx.lineTo(-50, -44); cx.quadraticCurveTo(-44, -86, -20, -106 - b); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.moveTo(28, -122 - b); cx.quadraticCurveTo(60, -110, 68, -48); cx.lineTo(52, -44); cx.quadraticCurveTo(46, -86, 22, -106 - b); cx.closePath(); cx.fill();
+    cx.strokeStyle = jk2; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(-66, -48); cx.lineTo(-50, -44); cx.moveTo(68, -48); cx.lineTo(52, -44); cx.stroke();
+    cx.fillStyle = tone("#1a1411"); cx.beginPath(); cx.ellipse(-60, -37, 8, 6, 0.25, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.ellipse(62, -37, 8, 6, -0.25, 0, Math.PI * 2); cx.fill();
+    // high, stand-up collar
+    cx.fillStyle = jk; cx.beginPath(); cx.moveTo(-19, -124 - b); cx.quadraticCurveTo(0, -118 - b, 21, -124 - b); cx.lineTo(18, -142 - b); cx.quadraticCurveTo(0, -137 - b, -16, -142 - b); cx.closePath(); cx.fill();
+    cx.strokeStyle = jk2; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(-16, -142 - b); cx.quadraticCurveTo(0, -137 - b, 18, -142 - b); cx.stroke();
+    // bare head: the undercut, shaved sides a shade lighter, the longer black hair on top swept back
+    cx.fillStyle = tone("#4a433d"); cx.beginPath(); cx.arc(0, -156 - b, 16, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = tone("#0d0b0b"); cx.beginPath(); cx.moveTo(-15, -160 - b); cx.quadraticCurveTo(-16, -176 - b, 0, -177 - b); cx.quadraticCurveTo(16, -176 - b, 15, -160 - b);
+    cx.quadraticCurveTo(9, -152 - b, 6, -144 - b); cx.lineTo(-5, -144 - b); cx.quadraticCurveTo(-9, -152 - b, -15, -160 - b); cx.closePath(); cx.fill();
+    cx.strokeStyle = tone("#2a2421"); cx.lineWidth = 1; for (const k of [-3, 3]) { cx.beginPath(); cx.moveTo(k * 1.6, -173 - b); cx.quadraticCurveTo(k * 1.2, -160 - b, k * 0.5, -148 - b); cx.stroke(); }
+    cx.fillStyle = tone("#2a2320"); cx.beginPath(); cx.ellipse(-14.5 + look * 0.3, -154 - b, 2.6, 6, 0, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.ellipse(14.5 + look * 0.3, -154 - b, 2.6, 6, 0, 0, Math.PI * 2); cx.fill();
+    // rim light from the scene: the collar and the left shoulder
+    cx.strokeStyle = rgba(accent, 0.45); cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(-16, -142 - b); cx.lineTo(-19, -124 - b); cx.quadraticCurveTo(-46, -116 - b, -48, -84); cx.stroke();
+    cx.beginPath(); cx.arc(0, -160 - b, 16.5, 3.4, 4.4); cx.stroke();
+  }
+  function roninThread(t, b, w1, w2, w3) {
+    cx.lineCap = "round";
+    cx.strokeStyle = "#a3212a"; cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(-66, -45); cx.quadraticCurveTo(-58, -41, -51, -46); cx.stroke();
+    cx.strokeStyle = "#8c1b22"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-55, -44); cx.quadraticCurveTo(-52, -39 + w2 * 0.15, -49, -35 + w2 * 0.2); cx.moveTo(-54, -44); cx.quadraticCurveTo(-55, -38, -54 + w3 * 0.1, -33); cx.stroke();
+  }
+
   /* The guide sits beside you, in the foreground, facing the scene: Ren in most places, the ronin in the dunes. */
-  function drawGuide(t) {
-    if (!settings.ren) return;
+  function guideXf(t) {
     if (t - panelCheck > 0.25) { panelCheck = t; const p = document.getElementById("panel"); panelTop = p ? p.getBoundingClientRect().top : vh; }
     const narrow = vw < 1100;
     const s = Math.min(1.2, Math.max(0.5, vh / 900)) * (narrow ? 0.62 : 0.9);
     const x = vw - 180 * s - (cam.x - 800) * 0.025, y = narrow ? Math.min(vh - 8, panelTop - 4) : vh - 14 * s;
     const b = Math.sin(t * 0.8) * 1.6, w1 = Math.sin(t * 2.1) * 6, w2 = Math.sin(t * 2.7 + 1) * 8, w3 = Math.sin(t * 3.3 + 2) * 10;
     const look = Math.max(-1, Math.min(1, (cam.tx - 800) / 450)) * 6;
+    return [x, y, s, [t, b, w1, w2, w3, look]];
+  }
+  const inMemory = () => PLACES[placeIdx].guide === "ronin" && memory.v > 0.5;
+  function drawGuide(t, fn) {
+    if (!settings.ren) return;
+    const [x, y, s, args] = guideXf(t);
     cx.save(); cx.translate(x, y); cx.scale(s, s);
-    (PLACES[placeIdx].guide === "ronin" ? drawRonin : drawRen)(t, b, w1, w2, w3, look);
+    (fn || (PLACES[placeIdx].guide !== "ronin" ? drawRen : inMemory() ? drawRoninPast : drawRonin))(...args);
     cx.restore();
   }
+
 
   /* ---------- camera ---------- */
   const baseScale = () => Math.max(vw / W, vh / H) * cam.z;
@@ -551,9 +639,16 @@ const Scene = (() => {
     drawWeather(t, dt);
     drawFog(t);
     cx.restore();
+    const mt = memory.on ? 1 : 0;
+    memory.v += (mt - memory.v) * (settings.gentle ? 1 : 1 - Math.pow(0.02, dt));
+    if (Math.abs(memory.v - mt) < 0.002) memory.v = mt;
+    // In a memory the place turns to old sepia; the ronin's past self is drawn over it in his own
+    // muted colours, so the brown jacket and the pistol still read, and the red thread stays red.
+    if (memory.v > 0) sepia(memory.v, t);
     drawGuide(t);
+    if (inMemory()) drawGuide(t, roninThread);
     const vg = cx.createRadialGradient(vw / 2, vh * 0.45, Math.min(vw, vh) * 0.35, vw / 2, vh / 2, Math.max(vw, vh) * 0.8);
-    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.5)"); cx.fillStyle = vg; cx.fillRect(0, 0, vw, vh);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, `rgba(0,0,0,${0.5 + memory.v * 0.25})`); cx.fillStyle = vg; cx.fillRect(0, 0, vw, vh);
     if (fade > 0) { cx.fillStyle = `rgba(8,9,12,${fade})`; cx.fillRect(0, 0, vw, vh); fade = Math.max(0, fade - dt * 1.6); }
     requestAnimationFrame(frame);
   }
@@ -562,6 +657,7 @@ const Scene = (() => {
     start() { requestAnimationFrame(frame); },
     set(i, c, acc) { const changed = i !== placeIdx; placeIdx = i; cfg = Object.assign({}, c); accent = acc; computeLight(); if (changed) fade = settings.gentle ? 0.4 : 0.9; },
     flash() { fade = settings.gentle ? 0.3 : 0.6; },
+    memory(on) { if (memory.on !== !!on) { memory.on = !!on; fade = settings.gentle ? 0.4 : 0.85; } },
     camTo, camHome() { camTo(800, 450, 1); },
     celCam() { const c = TIMES[cfg.time].cel; return [c.x, c.y + 60, 1.45]; },
     hasFireflies, set onLook(fn) { onLook = fn; },
