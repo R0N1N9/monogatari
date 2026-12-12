@@ -55,7 +55,7 @@ const PLACES = [
     },
   },
   {
-    id: "dunes", guide: "ronin", name: "Moon Dunes", season: "Dry season", accent: "#d8b98a",
+    id: "dunes", guide: "ronin", keepsTime: true, name: "Moon Dunes", season: "Dry season", accent: "#d8b98a",
     defaults: { time: "night", weather: "clear", fog: 0 },
     weathers: ["clear", "sand"],
     peaksLabel: "Far ridges",
@@ -171,6 +171,32 @@ const REN = {
   own: "Your own words, then. Count on your fingers if it helps. The count is a guide, not a rule.",
   thinking: "Let me look a little longer…",
 };
+
+/* Each guide's story, one line per day you visit, told as he greets you. Reread them in your scroll.
+   Ren's follows the arc in the plan. The Rōnin's stays in the present: his past is still being written. */
+const STORIES = {
+  ren: [
+    "I was a sword for hire once. Not a good one. The good ones don't live this long.",
+    "My teacher was an old calligrapher. The first thing she taught me was how to sit still. It took two winters.",
+    "The last time I drew the blade, nobody won. I sat down in a field afterwards and didn't get up until dark.",
+    "I traded the sword's guard for my first brush. The shopkeeper laughed at me. I still have the brush.",
+    "For a year I could only paint grass. Then a maple leaf landed on the paper, and I painted that instead.",
+    "My teacher said a sword cuts, but a brush keeps. I thought she meant paintings. She meant days.",
+    "People ask why I keep the sword at all. So I remember what my hands were for, before.",
+    "That's all of it. The rest I'm still writing, a few lines at a time. Like you.",
+  ],
+  ronin: [
+    "I don't talk about before. The desert doesn't ask. That's why I came.",
+    "I walk at night. The sand is cooler, and nobody can tell which way I'm going.",
+    "The armband stays on. That's all I'll say about it tonight.",
+    "Ren and I have met. He talked the whole time. I didn't mind.",
+    "I keep the blade sheathed out here. Nothing in the dunes needs cutting.",
+    "Some nights I almost tell you more. Then the wind changes, and I don't.",
+  ],
+};
+
+/* Which place is in season this month (by the player's own calendar). */
+const IN_SEASON = { 0: "pine", 1: "pine", 2: "dunes", 3: "dunes", 4: "bamboo", 5: "bamboo", 6: "bamboo", 7: "dunes", 8: "maple", 9: "maple", 10: "maple", 11: "pine" };
 
 const TIME_LABELS = { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
 const WEATHER_LABELS = { clear: "Clear", rain: "Rain", snow: "Snow", leaves: "Falling leaves", sand: "Blowing sand" };

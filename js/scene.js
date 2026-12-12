@@ -616,7 +616,9 @@ const Scene = (() => {
 
   return {
     start() { requestAnimationFrame(frame); },
-    set(i, c, acc) { const changed = i !== placeIdx; placeIdx = i; cfg = Object.assign({}, c); accent = acc; computeLight(); if (changed) fade = settings.gentle ? 0.4 : 0.9; },
+    set(i, c, acc, quiet = false) { const changed = i !== placeIdx; placeIdx = i; cfg = Object.assign({}, c); accent = acc; computeLight(); if (changed && !quiet) fade = settings.gentle ? 0.4 : 0.9; },
+    // Jump the view home at once and wait two frames, so the canvas shows the scene as it stands (for keepsakes).
+    settle() { camTo(800, 450, 1); cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; fade = 0; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); },
     flash() { fade = settings.gentle ? 0.3 : 0.6; },
     camTo, camHome() { camTo(800, 450, 1); },
     celCam() { const c = TIMES[cfg.time].cel; return [c.x, c.y + 60, 1.45]; },

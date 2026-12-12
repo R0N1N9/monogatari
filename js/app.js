@@ -39,17 +39,23 @@ function syllables(text) {
 
 /* ---------- settings + state ---------- */
 const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const settings = Object.assign({ sound: true, music: 0.65, nature: 0.6, text: 1, gentle: prefersReduced, breath: true, guide: true, ren: true, mood: "scene" },
+const settings = Object.assign({ sound: true, music: 0.65, nature: 0.6, text: 1, gentle: prefersReduced, breath: true, guide: true, ren: true, mood: "scene", clock: true },
   store.get("tb-settings", {}));
 let scroll = store.get("tb-scroll", []);
-const S = { place: Math.min(PLACES.length - 1, store.get("tb-place", 0)), lines: [], used: [], feeling: null, author: "you", phase: "title" };
+/* Which place is in season by the player's calendar; a first visit opens there. */
+const seasonId = () => IN_SEASON[new Date().getMonth()];
+const firstPlace = () => { const i = PLACES.findIndex(p => p.id === seasonId()); return i < 0 ? 0 : i; };
+const S = { place: Math.min(PLACES.length - 1, store.get("tb-place", firstPlace())), lines: [], used: [], feeling: null, author: "you", phase: "title" };
 const place = () => PLACES[S.place];
 const guide = (p = place()) => GUIDES[p.guide] || GUIDES.ren;
 const weathers = (p = place()) => p.weathers || DEFAULT_WEATHERS;
 let sceneCfg = loadScene();
 
+/* The time of day follows the player's clock, unless they picked one for this place (Moon Dunes keeps its night). */
+function clockTime(d = new Date()) { const hr = d.getHours(); return hr >= 5 && hr < 8 ? "dawn" : hr >= 8 && hr < 17 ? "day" : hr >= 17 && hr < 20 ? "dusk" : "night"; }
 function loadScene() {
-  const c = Object.assign({}, place().defaults, store.get("tb-scene-" + place().id, {}));
+  const saved = store.get("tb-scene-" + place().id, {}), c = Object.assign({}, place().defaults, saved);
+  if (settings.clock && saved.time == null && !place().keepsTime) c.time = clockTime();
   if (!weathers().includes(c.weather)) c.weather = place().defaults.weather;
   return c;
 }
@@ -65,6 +71,7 @@ function applyScene() {
   Music.setScene({ place: place().id, ...sceneCfg });
   document.documentElement.style.setProperty("--accent", accent());
   // The "with …" under the title names whoever sits beside you, and goes when the guide is hidden.
+  const hb = $("#btn-hello"); hb.hidden = !settings.ren; hb.textContent = `Say hello to ${guide().call} (H)`;
   const sub = $(".brand small"); sub.textContent = settings.ren ? "with " + guide().call : ""; sub.hidden = !settings.ren;
   $("#scene").setAttribute("aria-label", `${place().name}, ${conditions()}: ${place().setting}.${settings.ren ? ` ${guide().who} sits beside you.` : ""}`);
 }
@@ -98,13 +105,20 @@ function say(text, ...rest) {
     ...rest);
 }
 function focusFirst(sel = "#panel .choice") { const el = $(sel); if (el) el.focus({ preventScroll: true }); }
-function poemView(done = false) {
-  const p = h("div", { class: "poem" + (done ? " done" : "") });
-  S.lines.forEach(l => p.append(h("span", { class: "ln in" }, l)));
-  if (done) p.append(h("span", { class: "poem-meta" }, [place().name, S.feeling && FEELINGS[S.feeling].label, S.author === "ren" ? "from " + guide().call : null].filter(Boolean).join(" · ")));
+function poemView(done = false, reveal = false) {
+  const p = h("div", { class: "poem" + (done ? " done" : "") + (reveal ? " reveal" : "") });
+  let k = 0;
+  // The finished poem is brushed in a character at a time; with gentle motion, each line simply fades in.
+  S.lines.forEach((l, i) => p.append(reveal && !settings.gentle
+    ? h("span", { class: "ln in", "aria-label": l }, [...l].map(ch => h("span", { class: "ch", "aria-hidden": "true", style: `--d:${(0.15 + i * 0.35 + k++ * 0.045).toFixed(2)}s` }, ch)))
+    : h("span", { class: "ln in" + (reveal ? " soft" : ""), style: reveal ? `--d:${0.2 + i * 0.6}s` : null }, l)));
+  if (reveal) p.append(h("span", { class: "brush", "aria-hidden": "true", style: `--d:${(0.3 + k * 0.045 + 0.6).toFixed(2)}s` }));
+  if (done) p.append(h("span", { class: "poem-meta" }, poemMeta()));
   middle.className = "poem-wrap"; middle.replaceChildren(p);
   return p;
 }
+const poemMeta = (pl = place(), feeling = S.feeling, author = S.author) =>
+  [pl.name, feeling && FEELINGS[feeling] && FEELINGS[feeling].label, author === "ren" ? "from " + guide(pl).call : null].filter(Boolean).join(" · ");
 function addLine(text) {
   S.lines.push(text);
   const ln = poemView().lastChild; ln.classList.remove("in");
@@ -121,6 +135,7 @@ function lookHint() {
 Scene.onLook = () => { if (!store.get("tb-looked", false)) { store.set("tb-looked", true); $("#hint-root").replaceChildren(); } };
 
 function showTitle() {
+  if (before) { S.place = before.place; before = null; sceneCfg = loadScene(); applyScene(); } // coming back from "See it there"
   S.phase = "title"; S.lines = []; S.used = []; S.feeling = null; Scene.camHome();
   middle.className = "title";
   middle.replaceChildren(h("div", { class: "kanji", "aria-hidden": "true" }, "俳 句"), h("h1", {}, "Three Breaths"),
@@ -128,12 +143,14 @@ function showTitle() {
   panel.replaceChildren(
     h("div", { class: "place-pick fade-in" },
       h("button", { class: "arrow", id: "prev-place", "aria-label": "Previous place", onclick: () => changePlace(-1) }, "‹"),
-      h("div", { class: "name", "aria-live": "polite" }, h("strong", {}, place().name), h("span", {}, conditions())),
+      h("div", { class: "name", "aria-live": "polite" }, h("strong", {}, place().name), h("span", {}, conditions()),
+        place().id === seasonId() ? h("em", { class: "in-season" }, "In season now") : null),
       h("button", { class: "arrow", id: "next-place", "aria-label": "Next place", onclick: () => changePlace(1) }, "›")),
     h("div", { class: "row center" },
       h("button", { class: "primary", id: "btn-sit", onclick: sit }, "Sit here"),
       h("button", { class: "link", onclick: openSceneSheet }, "Change the weather"),
-      h("button", { class: "link", onclick: renGift }, `Ask ${guide().call} for a haiku`)));
+      h("button", { class: "link", onclick: renGift }, `Ask ${guide().call} for a haiku`),
+      h("button", { class: "link", id: "btn-minute", onclick: oneMinute }, "One minute")));
 }
 function changePlace(d) {
   S.place = (S.place + d + PLACES.length) % PLACES.length; store.set("tb-place", S.place);
@@ -144,8 +161,9 @@ function sit() {
   S.phase = "sit"; S.lines = []; S.used = []; S.feeling = null; S.author = "you"; Music.setFeeling(null);
   middle.className = "poem-wrap"; middle.replaceChildren();
   Music.start();
-  if (!settings.breath) { say(pick(place().greet), h("div", { class: "row" }, h("button", { class: "primary", onclick: stepOne }, "Begin"))); focusFirst("#panel .primary"); lookHint(); return; }
-  say(pick(place().greet) + " " + REN.breathe,
+  const story = storyToday(), greet = story ? story.line : pick(place().greet), tag = story ? h("p", { class: "count story-tag" }, story.label) : null;
+  if (!settings.breath) { say(greet, tag, h("div", { class: "row" }, h("button", { class: "primary", onclick: stepOne }, "Begin"))); focusFirst("#panel .primary"); lookHint(); return; }
+  say(greet + " " + REN.breathe, tag,
     h("div", { class: "breath" }, h("div", { class: "ring", id: "ring" }), h("div", { class: "breath-word", id: "bw", "aria-live": "polite" }, "Breathe in")),
     h("div", { class: "row center" }, h("button", { class: "link", id: "skip", onclick: () => { clearTimeout(S.bt); stepOne(); } }, "Skip the breath")));
   let n = 0; const ring = $("#ring"), bw = $("#bw");
@@ -157,6 +175,16 @@ function sit() {
   };
   S.bt = setTimeout(cycle, 300);
   lookHint();
+}
+
+/* One line of the guide's story on each new day you sit with him. */
+const today = () => new Date().toLocaleDateString("en-CA");
+function storyToday() {
+  if (!settings.ren) return null;
+  const id = place().guide, lines = STORIES[id], st = store.get("tb-story", {}), mine = st[id] || { n: 0, day: "" };
+  if (!lines || mine.day === today() || mine.n >= lines.length) return null;
+  st[id] = { n: mine.n + 1, day: today() }; store.set("tb-story", st);
+  return { line: lines[mine.n], label: `${guide().who}'s story, ${mine.n + 1} of ${lines.length}. Reread it in your scroll.` };
 }
 
 function subjectChoices(onPick, prompt) {
@@ -265,12 +293,13 @@ function pickFeeling(f) {
 function finish() {
   S.phase = "done"; Scene.camHome();
   const entry = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), lines: S.lines.slice(), place: place().id,
-    time: sceneCfg.time, weather: sceneCfg.weather, feeling: S.feeling, author: S.author, at: Date.now() };
+    time: sceneCfg.time, weather: sceneCfg.weather, fog: sceneCfg.fog, feeling: S.feeling, author: S.author, at: Date.now() };
   scroll.unshift(entry); store.set("tb-scroll", scroll);
-  setTimeout(() => { if (S.phase === "done") { poemView(true); Music.finale(); } }, 700);
+  setTimeout(() => { if (S.phase === "done") { poemView(true, true); Music.finale(); } }, 700);
   say(S.author === "ren" ? REN.renGift : pick(REN.done),
     h("div", { class: "row" },
       h("button", { class: "primary", onclick: sit }, "Write another here"),
+      h("button", { class: "link", id: "btn-keepsake", onclick: () => keepsake(entry) }, "Keep it as a picture"),
       h("button", { class: "link", onclick: () => speak(entry.lines) }, "Hear it"),
       h("button", { class: "link", onclick: e => copy(entry, e.currentTarget) }, "Copy"),
       h("button", { class: "link", onclick: showTitle }, "Choose another place"),
@@ -278,15 +307,81 @@ function finish() {
     h("p", { class: "count", style: "margin:0" }, "Saved to your scroll."));
   focusFirst("#panel .primary");
 }
+/* A whole haiku for this scene, mixing hand-written lines with freshly generated ones, so it is rarely the same twice. */
+function makePoem(avoid = []) {
+  const subs = shuffle(subjects()), f = pick(Object.keys(FEELINGS));
+  const or = (made, bank) => {
+    const m = made.filter(l => !avoid.includes(l)), pool = bank.filter(l => !avoid.includes(l));
+    return m.length && Math.random() < 0.6 ? m[0] : pick(pool.length ? pool : bank);
+  };
+  return { lines: [or(Gen.lines(subs[0].id, 5, 2, sceneCfg), subs[0].five), or(Gen.lines(subs[1].id, 7, 2, sceneCfg), subs[1].seven),
+    or(Gen.feelingLines(f, 2), FEELINGS[f].lines)], feeling: f };
+}
 function renGift() {
   Music.start();
-  const subs = shuffle(subjects()), f = pick(Object.keys(FEELINGS));
-  // Ren's gift mixes hand-written lines with freshly generated ones, so it is rarely the same twice.
-  const or = (made, bank) => (made.length && Math.random() < 0.6 ? made[0] : pick(bank));
-  S.lines = [or(Gen.lines(subs[0].id, 5, 1, sceneCfg), subs[0].five), or(Gen.lines(subs[1].id, 7, 1, sceneCfg), subs[1].seven),
-    or(Gen.feelingLines(f, 1), FEELINGS[f].lines)];
-  S.feeling = f; S.author = "ren"; finish();
+  const m = makePoem(); S.lines = m.lines; S.feeling = m.feeling; S.author = "ren"; finish();
 }
+
+/* One minute: a single breath, then three whole poems from this scene. Keep the one that fits. */
+function oneMinute() {
+  S.phase = "quick"; S.lines = []; S.used = []; S.feeling = null; S.author = "you"; Music.start(); Music.setFeeling(null);
+  middle.className = "poem-wrap"; middle.replaceChildren();
+  const choose = () => {
+    if (S.phase !== "quick") return;
+    const poems = [], used = [];
+    for (let i = 0; i < 3; i++) { const m = makePoem(used); poems.push(m); used.push(...m.lines); }
+    say("Three poems from what's here. Keep the one that sounds like this minute.",
+      h("div", { class: "choices poems" }, poems.map(m => h("button", { class: "choice poem-choice", onclick: () => {
+        S.lines = m.lines.slice(); S.feeling = m.feeling; Music.setFeeling(m.feeling); finish();
+      } }, m.lines.join("\n")))),
+      h("div", { class: "row" }, h("button", { class: "link", onclick: choose }, "Three more"), h("button", { class: "link", onclick: showTitle }, "Back")));
+    focusFirst();
+  };
+  if (!settings.breath) return choose();
+  say("One minute, then. One breath first.",
+    h("div", { class: "breath" }, h("div", { class: "ring", id: "ring" }), h("div", { class: "breath-word", id: "bw", "aria-live": "polite" }, "Breathe in")),
+    h("div", { class: "row center" }, h("button", { class: "link", onclick: () => { clearTimeout(S.bt); choose(); } }, "Skip the breath")));
+  const ring = $("#ring"), bw = $("#bw");
+  S.bt = setTimeout(() => { if (S.phase !== "quick") return; ring.classList.add("full"); Music.breath(true);
+    S.bt = setTimeout(() => { if (S.phase !== "quick") return; ring.classList.remove("full"); bw.textContent = "Breathe out"; Music.breath(false);
+      S.bt = setTimeout(choose, 4000); }, 4000); }, 300);
+}
+
+/* Keepsakes: the poem over its own painted scene, as a picture to save or share. */
+const fileName = e => "three-breaths-" + new Date(e.at).toLocaleDateString("en-CA") + ".png";
+async function keepsake(entry, { revisit = false } = {}) {
+  const pl = PLACES.find(p => p.id === entry.place) || place();
+  const btn = document.activeElement; if (btn && btn.tagName === "BUTTON") btn.textContent = "Painting…";
+  await Scene.settle();
+  const card = await Keepsake.render({ lines: entry.lines, meta: [pl.name, fmt(entry.at)].join(" · "), mon: entry.author === "ren" ? guide(pl).mon : "俳句" });
+  if (btn && btn.tagName === "BUTTON") btn.textContent = "Keep it as a picture";
+  const img = h("img", { class: "keepsake-img", src: card.toDataURL("image/png"), alt: `Keepsake: ${entry.lines.join(" / ")}, over ${pl.name}.` });
+  const status = h("p", { class: "count", role: "status", style: "margin:6px 0 0" });
+  openDrawer("Your keepsake", {}, img,
+    h("div", { class: "row", style: "margin-top:12px" },
+      h("button", { class: "primary", id: "btn-save-keepsake", onclick: async () => { await Keepsake.save(card, fileName(entry)); status.textContent = "Saved to your downloads."; } }, "Save image"),
+      Keepsake.canShareFiles() ? h("button", { class: "ghost", onclick: () => Keepsake.share(card, fileName(entry), entry.lines.join("\n")).catch(() => {}) }, "Share") : null),
+    status);
+}
+
+/* See it there: go back to where a poem was written, as it was, and read it in its scene. */
+let before = null;
+function revisit(e) {
+  const i = PLACES.findIndex(p => p.id === e.place); if (i < 0) return;
+  closeDrawer();
+  before = before || { place: S.place };
+  S.place = i; S.phase = "revisit"; S.lines = e.lines.slice(); S.feeling = e.feeling; S.author = e.author;
+  sceneCfg = Object.assign({}, place().defaults, { time: e.time || place().defaults.time, weather: weathers().includes(e.weather) ? e.weather : place().defaults.weather, fog: e.fog ?? place().defaults.fog });
+  Scene.camHome(); applyScene(); Music.start(); Music.setFeeling(e.feeling);
+  setTimeout(() => { if (S.phase === "revisit") { poemView(true, true); Music.finale(); } }, 600);
+  say(`${place().name}, ${fmt(e.at)}. ${TIME_LABELS[sceneCfg.time]}, as it was.`,
+    h("div", { class: "row" },
+      h("button", { class: "primary", id: "btn-back", onclick: leaveRevisit }, "Back"),
+      h("button", { class: "link", onclick: () => keepsake(e) }, "Keep it as a picture"),
+      h("button", { class: "link", onclick: () => speak(e.lines) }, "Hear it")));
+  focusFirst("#panel .primary");
+}
+function leaveRevisit() { Music.setFeeling(null); showTitle(); }
 function speak(lines) {
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(lines.join(". ")); u.rate = 0.78; u.pitch = 0.9; speechSynthesis.speak(u); } catch {}
 }
@@ -332,7 +427,8 @@ Scene.onGuideTap = () => {
 
 function openSceneSheet() {
   const setScene = (k, v) => {
-    sceneCfg[k] = v; store.set("tb-scene-" + place().id, sceneCfg); Scene.flash(); applyScene();
+    sceneCfg[k] = v; if (S.phase !== "revisit") store.set("tb-scene-" + place().id, Object.assign(store.get("tb-scene-" + place().id, {}), { [k]: v }));
+    Scene.flash(); applyScene();
     if (S.phase === "title") { const n = $("#panel .name span"); if (n) n.textContent = conditions(); }
   };
   openDrawer(`${place().name}`, { sheet: true },
@@ -358,6 +454,8 @@ function openScroll() {
     list.replaceChildren(...scroll.map(e => {
       const pl = PLACES.find(p => p.id === e.place), actions = h("div", { class: "row" });
       const fill = () => actions.replaceChildren(
+        pl ? h("button", { class: "link", onclick: () => revisit(e) }, "See it there") : null,
+        pl ? h("button", { class: "link", onclick: () => revisitKeepsake(e) }, "Picture") : null,
         h("button", { class: "link", onclick: () => speak(e.lines) }, "Hear it"),
         h("button", { class: "link", onclick: ev => copy(e, ev.currentTarget) }, "Copy"),
         h("button", { class: "link", onclick: () => actions.replaceChildren(h("span", { class: "meta" }, "Remove this haiku?"),
@@ -369,8 +467,14 @@ function openScroll() {
     }));
   };
   render();
-  openDrawer(`Your scroll${scroll.length ? ` (${scroll.length})` : ""}`, {}, list);
+  const st = store.get("tb-story", {}), told = Object.keys(STORIES).filter(id => st[id] && st[id].n);
+  const stories = told.length ? h("details", { class: "stories" }, h("summary", {}, "Stories told so far"),
+    ...told.map(id => h("div", { class: "story" }, h("h3", {}, `${GUIDES[id].who}, ${st[id].n} of ${STORIES[id].length}`),
+      ...STORIES[id].slice(0, st[id].n).map(l => h("p", {}, l))))) : null;
+  openDrawer(`Your scroll${scroll.length ? ` (${scroll.length})` : ""}`, {}, stories, list);
 }
+// A picture from the scroll: paint the poem's own scene first, then go back.
+async function revisitKeepsake(e) { revisit(e); await new Promise(r => setTimeout(r, 400)); await keepsake(e); }
 function range(id, key) {
   return h("input", { type: "range", id, min: "0", max: "1", step: "0.05", value: String(settings[key]), oninput: e => { settings[key] = +e.target.value; saveSettings(); } });
 }
@@ -382,6 +486,8 @@ function openSettings() {
     row("Nature", "Wind, rain, birds, night insects, an owl, a wind chime", range("set-nature", "nature"), "set-nature"),
     row("Music mood", "The scene follows the time, weather and the feeling you choose", seg("set-mood", MOODS, () => settings.mood, v => { settings.mood = v; saveSettings(); })),
     guideRow("set-ren-settings"),
+    row("Time of day", "Follows your clock, until you choose one in Scene", seg("set-clock", [[true, "My clock"], [false, "Each place's own"]], () => settings.clock, v => {
+      settings.clock = v; saveSettings(); sceneCfg = loadScene(); applyScene(); })),
     row("Text size", null, seg("set-text", [[1, "Normal"], [1.18, "Large"], [1.36, "Larger"]], () => settings.text, v => { settings.text = v; saveSettings(); })),
     row("Motion", "Gentle cuts instead of camera moves, slower particles", seg("set-motion", [[false, "Full"], [true, "Gentle"]], () => settings.gentle, v => { settings.gentle = v; saveSettings(); })),
     row("Breathe before writing", null, seg("set-breath", [[true, "On"], [false, "Off"]], () => settings.breath, v => { settings.breath = v; saveSettings(); })),
@@ -389,6 +495,12 @@ function openSettings() {
     canFull ? row("Full screen", null, h("button", { class: "ghost", onclick: () => document.documentElement.requestFullscreen().catch(() => {}) }, "Enter full screen")) : null,
     h("p", { class: "count", style: "margin-top:16px;line-height:1.6" }, "Your haiku stay on this device. When you ask Ren for ideas, only the scene and the lines you are writing are sent to Claude, never your scroll."));
 }
+/* Keyboard: a "Say hello" button for whoever sits beside you (visible when focused), and the H key. */
+const hello = () => { if (settings.ren) { Music.start(); Scene.stirGuide(); } };
+$("#btn-hello").addEventListener("click", hello);
+addEventListener("keydown", e => {
+  if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !e.altKey && !$("#drawer-root").firstChild && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable) hello();
+});
 $("#btn-scroll").addEventListener("click", openScroll);
 $("#btn-settings").addEventListener("click", openSettings);
 $("#btn-scene").addEventListener("click", openSceneSheet);

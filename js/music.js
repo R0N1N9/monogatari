@@ -80,7 +80,30 @@ const Music = (() => {
     const s = ctx.createGain(); s.gain.value = wet; p.connect(s).connect(revIn);
   }
 
+  /* Recorded samples, if any. Drop recordings in audio/ and list them in audio/manifest.json as
+     { "koto": { "file": "koto-d3.mp3", "root": 146.83, "gain": 1 }, "bell": …, "bowl": …, "chime": … }.
+     Each is pitched from its root note. Anything missing (or no manifest at all) stays synthesised. */
+  const samples = {};
+  async function loadSamples() {
+    try {
+      const r = await fetch("audio/manifest.json", { cache: "no-cache" }); if (!r.ok) return;
+      const m = await r.json();
+      await Promise.all(Object.entries(m).map(async ([name, s]) => {
+        try { const b = await (await fetch("audio/" + s.file)).arrayBuffer(); samples[name] = { buf: await ctx.decodeAudioData(b), root: +s.root || ROOT, gain: s.gain ?? 1 }; } catch {}
+      }));
+    } catch {}
+  }
+  function sampled(name, f, when, vol, wet = 0.6, bend = false) {
+    const s = samples[name]; if (!s) return false;
+    const t = ctx.currentTime + when, src = ctx.createBufferSource(), g = ctx.createGain(), r = f / s.root;
+    src.buffer = s.buf; src.playbackRate.value = r;
+    if (bend) { src.playbackRate.setValueAtTime(r, t + 0.3); src.playbackRate.linearRampToValueAtTime(r * Math.pow(2, 1 / 12), t + 0.55); }
+    g.gain.value = vol * s.gain; src.connect(g); out(g, rand(-0.3, 0.3), wet); src.start(t);
+    return true;
+  }
+
   function koto(f, when = 0, vel = 1, bend = false) {
+    if (sampled("koto", f, when, 0.5 * vel, 0.45, bend)) return;
     const t = ctx.currentTime + when, src = ctx.createBufferSource();
     src.buffer = string(f);
     if (bend) { src.playbackRate.setValueAtTime(1, t + 0.3); src.playbackRate.linearRampToValueAtTime(Math.pow(2, 1 / 12), t + 0.55); }
@@ -114,6 +137,7 @@ const Music = (() => {
   }
 
   function bell(f, when = 0, vol = 0.07) {
+    if (sampled("bell", f, when, vol * 6, 0.9)) return;
     const t = ctx.currentTime + when;
     [[0.5, 0.35, 9], [1, 1, 7], [2.0, 0.45, 4.5], [2.76, 0.4, 3.5], [5.4, 0.18, 2], [8.9, 0.08, 1.2]].forEach(([r, a, dec]) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
@@ -125,6 +149,7 @@ const Music = (() => {
 
   // Singing bowl: two near partials beating slowly, a long shimmer.
   function bowl(f, when = 0, vol = 0.05) {
+    if (sampled("bowl", f, when, vol * 8, 0.8)) return;
     const t = ctx.currentTime + when;
     [[1, 1, 9], [1.004, 0.6, 8], [2.71, 0.35, 5], [5.18, 0.12, 2.5]].forEach(([r, a, dec]) => {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * r;
@@ -134,6 +159,7 @@ const Music = (() => {
   }
   // Music-box chime: bright and short, a little sparkle on top.
   function chime(f, when = 0, vol = 0.05) {
+    if (sampled("chime", f, when, vol * 8, 0.6)) return;
     const t = ctx.currentTime + when;
     [[1, 1, 1.6], [3.01, 0.3, 0.5], [5.98, 0.08, 0.25]].forEach(([r, a, dec]) => {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * r;
@@ -294,7 +320,7 @@ const Music = (() => {
     rainGain = ctx.createGain(); rainGain.gain.value = 0;
     rain.connect(hp).connect(rainGain).connect(natureBus); rain.start();
 
-    update(); applyScene();
+    update(); applyScene(); loadSamples();
     composeTimer = setTimeout(compose, 1200);
     ambTimer = setInterval(ambience, 200);
     scheduleBell();
@@ -319,6 +345,14 @@ const Music = (() => {
       else { koto(freq(5), 0, 0.6); koto(freq(7), 0.22, 0.7); }
     },
     breath(inhale) { if (started) flute(freq(inhale ? 5 : 3), 0, 3.6, 0.035); },
-    finale() { if (!started) return; bell(freq(0) / 2, 0, 0.06); [0, 2, 4, 5, 7].forEach((d, i) => koto(freq(d + 2), 0.25 + i * 0.34, 0.85)); },
+    /* The poem is done: a low bell and bowl, a rising koto phrase that lingers on the fourth,
+       then comes home to the root, with a high chime on top. */
+    finale() {
+      if (!started) return;
+      bell(freq(0) / 2, 0, 0.06); bowl(freq(0) / 2, 0.1, 0.045);
+      [0, 2, 4, 5, 7].forEach((d, i) => koto(freq(d + 2), 0.3 + i * 0.36, 0.85));
+      koto(freq(8), 2.3, 0.6); koto(freq(5), 3.3, 0.75); koto(freq(5) / 2, 3.32, 0.5);
+      chime(freq(10), 3.5, 0.03); bowl(freq(0), 4.2, 0.03);
+    },
   };
 })();

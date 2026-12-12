@@ -29,7 +29,8 @@ first visit it works offline.
    of three lines about it.
 5. **Line 2 (7 syllables):** look somewhere else.
 6. **Line 3 (5 syllables):** look inward and pick a feeling.
-7. The poem is read back over the scene and saved to your Scroll.
+7. The poem is brushed onto the sky a character at a time while the music resolves, and it is
+   saved to your Scroll.
 
 At every step you can also pick **Other lines**, **Let Ren choose**, write **In my own words**
 (with a gentle syllable counter), or **Ask Ren for ideas**.
@@ -44,17 +45,38 @@ It needs no server or API key, so it works on GitHub Pages.
 **Tap Ren or The Rōnin** to say hello: he stirs, a few leaves (or snowflakes, or grains of sand)
 lift off his hat, and he says a word. Settings can hide the guides; the "with Ren" under the title goes too.
 
+**Keepsakes.** *Keep it as a picture* turns a finished poem into a 1600 × 1000 image: the poem over
+its own painted scene, with the place, the date and a small red seal. Save it, or share it where the
+device allows. From the Scroll, *Picture* repaints the poem's scene first.
+
+**See it there.** In the Scroll, *See it there* takes you back to where a poem was written, with the
+same time of day, weather and fog, and reads it to you in place. *Back* returns you to where you were.
+
+**One minute.** On the title screen: one breath, then three whole poems from the scene. Keep one.
+
+**Reasons to come back.**
+- *Your clock:* the time of day follows the clock on your device (dawn, day, dusk, night) until you
+  choose one in Scene. Moon Dunes keeps its night. Settings can turn this off.
+- *In season:* each month one place is in season (Pine Lake in winter, Bamboo Shrine in early summer,
+  Maple Hill in autumn, Moon Dunes in the dry months). Your first visit opens there.
+- *Stories:* on each new day you sit with him, Ren (or The Rōnin) tells you one more line of his
+  story. Reread what he has told you under *Stories told so far* in the Scroll.
+
 **Look around:** press and drag (or swipe) to move your gaze, and pinch or scroll to lean in.
 The view has a little weight and resists as you stray. When you let go, it drifts slowly back to
 what you were looking at: the tree, the sun, the lantern. Arrow keys work too.
 
 ## Music
 
-All sound is generated live in the browser with Web Audio. There are no audio files:
+All sound is generated live in the browser with Web Audio. There are no audio files unless you add
+them (see `audio/README.md`: list a recording per instrument in `audio/manifest.json` and it is
+pitched and played instead of the synthesised one):
 - **Koto:** a plucked string (Karplus-Strong synthesis), playing short phrases with occasional
   bent notes.
 - **Bamboo flute:** long breathy tones with a slide into each note and slow vibrato.
-- **Temple bell:** inharmonic partials, rung now and then, and when a poem is finished.
+- **Temple bell:** inharmonic partials, rung now and then.
+- **The finish:** a low bell and bowl, a rising koto phrase that waits on the fourth and comes home,
+  and a high chime.
 - **Drone:** a low, slowly breathing pad.
 - **Nature:** wind, rain and drips, birds at dawn and day, insects on summer nights.
 
@@ -106,6 +128,8 @@ To point the app at an ideas endpoint on another origin, set
 - Every scene subject is also a real button, so the canvas isn't needed to play.
 - Ren's words are announced, and the scene has a text description.
 - Text comes in three sizes.
+- The first Tab stop is *Say hello to Ren* (or The Rōnin); the **H** key does the same.
+- The brushed-in poem is still read as whole lines by screen readers; with gentle motion it simply fades in.
 - *Gentle motion* (on automatically with the system's reduce-motion setting) uses cuts instead
   of camera moves and slows the particles.
 - Sound is optional, and poems can be read aloud.
@@ -121,7 +145,9 @@ js/generator.js         Ren's generator: new 5- and 7-syllable lines from templa
 js/scene.js             procedural painting, lighting, weather, fog, camera, look-around, Ren and The Rōnin
 js/music.js             generative music and ambience
 js/ideas.js             "Ask Ren for ideas": Claude (artifact or server) or Ren's notebook
-js/app.js               flow, Scroll, settings
+js/keepsake.js          keepsake pictures (poem over the scene, saved as PNG)
+js/app.js               flow, Scroll, settings, stories, one-minute mode
+audio/                  optional recorded instruments (manifest.json, README.md)
 sw.js, manifest.webmanifest, icons/   installable, offline web app
 lib/ideas.mjs           server-side Claude call (structured JSON output)
 api/ideas.js            serverless function wrapper
