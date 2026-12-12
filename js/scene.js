@@ -394,9 +394,12 @@ const Scene = (() => {
     cx.fillStyle = tone("#c99a78"); cx.beginPath(); cx.ellipse(-17 + look, -142 - b, 6, 11, 0, 0, Math.PI * 2); cx.fill();
     // straw kasa hat with weave lines
     const rimY = -156 - b, ap = -194 - b;
-    cx.fillStyle = tone("#b2945c"); cx.beginPath(); cx.moveTo(-82, rimY + 4); cx.quadraticCurveTo(-6, ap - 8, 70, rimY + 4); cx.quadraticCurveTo(-6, rimY + 15, -82, rimY + 4); cx.fill();
-    cx.strokeStyle = tone("#8a7046"); cx.lineWidth = 1;
+    const kasa = new Path2D(); kasa.moveTo(-82, rimY + 4); kasa.quadraticCurveTo(-6, ap - 8, 70, rimY + 4); kasa.quadraticCurveTo(-6, rimY + 15, -82, rimY + 4); kasa.closePath();
+    cx.fillStyle = tone("#b2945c"); cx.fill(kasa);
+    // the weave runs from the crown of the dome to the rim, kept inside the hat so its top stays round
+    cx.save(); cx.clip(kasa); cx.strokeStyle = tone("#8a7046"); cx.lineWidth = 1;
     for (let k = -4; k <= 4; k++) { cx.beginPath(); cx.moveTo(-6, ap + 4); cx.quadraticCurveTo(-6 + k * 10, rimY - 10, -6 + k * 18, rimY + 7); cx.stroke(); }
+    cx.restore();
     cx.strokeStyle = tone("#6f5a38"); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-82, rimY + 4); cx.quadraticCurveTo(-6, rimY + 15, 70, rimY + 4); cx.stroke();
     // hat cord fluttering behind
     cx.strokeStyle = tone("#8a2f2a"); cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(18, rimY + 10); cx.bezierCurveTo(38, rimY + 18 + w1, 58, rimY + 8 + w2, 82, rimY + 16 + w3); cx.stroke();
@@ -467,6 +470,42 @@ const Scene = (() => {
     cx.beginPath(); cx.moveTo(-10, -132 - b); cx.quadraticCurveTo(-40, -130 - b, -52, -114 - b); cx.quadraticCurveTo(-62, -92, -64 + w1 * 0.4, -66); cx.stroke();
   }
 
+  /* Tapping the guide: what lifts off him depends on the place. */
+  const STIR_LEN = 1.8, stir = { t: -10, bits: [] };
+  let guideBox = null;
+  const STIR_BITS = {
+    maple: ["#c8432f", "#e07a3a", "#a8322a"], bamboo: ["#5f8f4e", "#7aa860", "#9fce8a"],
+    pine: ["#f4f8ff", "#e6eef8", "#ffffff"], dunes: ["#e2c79c", "#d6b98a", "#f0dcb4"],
+  };
+  function startStir(t) {
+    stir.t = t;
+    const id = PLACES[placeIdx].id, cols = STIR_BITS[id] || STIR_BITS.maple, n = settings.gentle ? 5 : 12, R = Math.random;
+    for (let i = 0; i < n; i++) stir.bits.push({
+      x: -70 + R() * 140, y: -165 + R() * 20, vx: (R() - 0.3) * 60, vy: -30 - R() * 50, a: R() * 6, va: (R() - 0.5) * 6,
+      s: id === "dunes" ? 1.2 + R() * 1.2 : id === "pine" ? 1.5 + R() * 2 : 3 + R() * 3, c: cols[(R() * cols.length) | 0], born: t, kind: id,
+    });
+  }
+  function drawStirBits(t) {
+    if (!stir.bits.length) return;
+    const now = t, m = settings.gentle ? 0.4 : 1;
+    stir.bits = stir.bits.filter(q => now - q.born < 2.4);
+    for (const q of stir.bits) {
+      const age = now - q.born, x = q.x + q.vx * age * m + Math.sin(age * 3 + q.a) * 6, y = q.y + (q.vy * age + 22 * age * age) * m;
+      cx.globalAlpha = Math.max(0, 1 - age / 2.4);
+      cx.fillStyle = tone(q.c);
+      if (q.kind === "maple" || q.kind === "bamboo") { cx.save(); cx.translate(x, y); cx.rotate(q.a + q.va * age); cx.beginPath(); cx.ellipse(0, 0, q.s, q.s * (q.kind === "bamboo" ? 0.3 : 0.6), 0, 0, Math.PI * 2); cx.fill(); cx.restore(); }
+      else { cx.beginPath(); cx.arc(x, y, q.s, 0, Math.PI * 2); cx.fill(); }
+    }
+    cx.globalAlpha = 1;
+  }
+  // Is a point on screen over the seated guide? (His shape, give or take, in his own drawing units.)
+  function overGuide(px, py) {
+    if (!settings.ren || !guideBox) return false;
+    const lx = (px - guideBox.x) / guideBox.s, ly = (py - guideBox.y) / guideBox.s;
+    return ly < 10 && ly > -215 && Math.abs(lx) < (ly < -150 ? 105 : 95);
+  }
+  let onGuideTap = null;
+
   /* The guide sits beside you, in the foreground, facing the scene: Ren in most places, the ronin in the dunes. */
   function drawGuide(t) {
     if (!settings.ren) return;
@@ -475,9 +514,15 @@ const Scene = (() => {
     const s = Math.min(1.2, Math.max(0.5, vh / 900)) * (narrow ? 0.62 : 0.9);
     const x = vw - 180 * s - (cam.x - 800) * 0.025, y = narrow ? Math.min(vh - 8, panelTop - 4) : vh - 14 * s;
     const b = Math.sin(t * 0.8) * 1.6, w1 = Math.sin(t * 2.1) * 6, w2 = Math.sin(t * 2.7 + 1) * 8, w3 = Math.sin(t * 3.3 + 2) * 10;
-    const look = Math.max(-1, Math.min(1, (cam.tx - 800) / 450)) * 6;
-    cx.save(); cx.translate(x, y); cx.scale(s, s);
-    (PLACES[placeIdx].guide === "ronin" ? drawRonin : drawRen)(t, b, w1, w2, w3, look);
+    let look = Math.max(-1, Math.min(1, (cam.tx - 800) / 450)) * 6;
+    guideBox = { x, y, s };
+    // When tapped, the guide stirs: draws himself up with a breath, leans a little and glances back.
+    const p = (t - stir.t) / STIR_LEN, k = p >= 0 && p < 1 ? Math.sin(p * Math.PI) : 0, g = settings.gentle ? 0.5 : 1;
+    const rise = k * 9 * g, lean = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI * 2) * 0.035 * g * (p < 1 ? 1 : 0);
+    look += k * 6;
+    cx.save(); cx.translate(x, y); cx.scale(s, s); cx.rotate(lean);
+    (PLACES[placeIdx].guide === "ronin" ? drawRonin : drawRen)(t, b + rise, w1 * (1 + k), w2 * (1 + k), w3 * (1 + k), look);
+    drawStirBits(t);
     cx.restore();
   }
 
@@ -500,8 +545,14 @@ const Scene = (() => {
     clampCam(); looked();
   }
   const pointers = new Map(); let pinch = 0;
-  cv.addEventListener("pointerdown", e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); cv.classList.add("looking"); holding = true; });
+  let press = null; // where and when a single press began, to tell a tap from a drag
+  cv.addEventListener("pointerdown", e => {
+    pointers.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); cv.classList.add("looking"); holding = true;
+    press = pointers.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+  });
   cv.addEventListener("pointermove", e => {
+    if (!pointers.size) { cv.classList.toggle("over-guide", overGuide(e.clientX, e.clientY)); return; }
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) press = null;
     if (!pointers.has(e.pointerId)) return;
     const [px, py] = pointers.get(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pointers.size === 2) {
@@ -512,6 +563,11 @@ const Scene = (() => {
     }
   });
   const up = e => {
+    if (e.type === "pointerup" && press && pointers.size === 1 && performance.now() - press.t < 500 && overGuide(e.clientX, e.clientY)) {
+      const t = performance.now() / 1000;
+      if (t - stir.t > STIR_LEN * 0.6) { startStir(t); if (onGuideTap) onGuideTap(); }
+    }
+    press = null;
     pointers.delete(e.pointerId); if (pointers.size < 2) pinch = 0;
     if (!pointers.size) { cv.classList.remove("looking"); holding = false; lastLook = performance.now() / 1000; }
   };
@@ -564,6 +620,7 @@ const Scene = (() => {
     flash() { fade = settings.gentle ? 0.3 : 0.6; },
     camTo, camHome() { camTo(800, 450, 1); },
     celCam() { const c = TIMES[cfg.time].cel; return [c.x, c.y + 60, 1.45]; },
-    hasFireflies, set onLook(fn) { onLook = fn; },
+    hasFireflies, set onLook(fn) { onLook = fn; }, set onGuideTap(fn) { onGuideTap = fn; },
+    stirGuide() { const t = performance.now() / 1000; startStir(t); if (onGuideTap) onGuideTap(); },
   };
 })();

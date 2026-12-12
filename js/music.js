@@ -1,7 +1,8 @@
 "use strict";
 /* Generative music and nature sound, all synthesised in Web Audio. No audio files.
-   Instruments: a plucked koto (Karplus-Strong string), a breathy bamboo flute, a temple bell,
-   a low drone, plus wind, rain, drips, birds and insects depending on the scene.
+   Instruments: a plucked koto (Karplus-Strong string), a breathy bamboo flute, a temple bell, a singing
+   bowl, a music-box chime, a soft low drum and a low drone, plus wind, rain, drips, birds, insects, a far
+   owl at night and a wind chime by the shrine, depending on the scene and the mood.
    Melodies use Japanese pentatonic scales and leave long silences (ma) between phrases. */
 const Music = (() => {
   let ctx, master, musicBus, natureBus, revIn, drone, droneGain, droneFilter, noise,
@@ -15,7 +16,20 @@ const Music = (() => {
   };
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  /* Moods. "The scene" (no mood) lets the time and weather choose; otherwise the mood sets the scale,
+     the pace, which instruments play and how the drone sits. In "The scene", the feeling chosen for
+     the last line leans the music its way until the poem is done. */
+  const MOODS = {
+    calm:       { scale: [0, 2, 5, 7, 9],  pace: 1.5,  mix: { koto: 0.35, flute: 0.15, bowl: 0.4, chime: 0.1 }, reg: [3, 8], up: 0, drone: [0.8, 380] },
+    wistful:    { scale: [0, 1, 5, 7, 8],  pace: 1.35, mix: { koto: 0.45, flute: 0.45, bowl: 0.1 }, reg: [0, 6], up: -0.2, drone: [1.2, 300] },
+    hopeful:    { scale: [0, 2, 4, 7, 9],  pace: 0.8,  mix: { koto: 0.5, chime: 0.3, flute: 0.2 }, reg: [4, 10], up: 0.35, drone: [0.7, 600] },
+    mysterious: { scale: [0, 1, 5, 6, 10], pace: 1.5,  mix: { koto: 0.25, flute: 0.25, bowl: 0.3, drum: 0.2 }, reg: [0, 6], up: 0, drone: [1.3, 240] },
+  };
+  const FEELING_MOOD = { calm: "calm", present: "calm", grateful: "hopeful", hopeful: "hopeful", letgo: "wistful", longing: "wistful" };
+  let feelingMood = null;
+  const mood = () => MOODS[settings.mood !== "scene" ? settings.mood : feelingMood] || null;
   function scale() {
+    const m = mood(); if (m) return m.scale;
     if (cfg.weather === "rain") return SCALES.hira;
     if (cfg.time === "day" || cfg.time === "dawn") return SCALES.yo;
     return SCALES.in;
@@ -109,6 +123,52 @@ const Music = (() => {
     });
   }
 
+  // Singing bowl: two near partials beating slowly, a long shimmer.
+  function bowl(f, when = 0, vol = 0.05) {
+    const t = ctx.currentTime + when;
+    [[1, 1, 9], [1.004, 0.6, 8], [2.71, 0.35, 5], [5.18, 0.12, 2.5]].forEach(([r, a, dec]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * r;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g); out(g, rand(-0.3, 0.3), 0.8); o.start(t); o.stop(t + dec + 0.1);
+    });
+  }
+  // Music-box chime: bright and short, a little sparkle on top.
+  function chime(f, when = 0, vol = 0.05) {
+    const t = ctx.currentTime + when;
+    [[1, 1, 1.6], [3.01, 0.3, 0.5], [5.98, 0.08, 0.25]].forEach(([r, a, dec]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * r;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * a, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g); out(g, rand(-0.5, 0.5), 0.6); o.start(t); o.stop(t + dec + 0.05);
+    });
+  }
+  // A soft, low drum, felt more than heard.
+  function drum(when = 0, vol = 0.12) {
+    const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.35);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    o.connect(g); out(g, 0, 0.5); o.start(t); o.stop(t + 1);
+  }
+  // A far owl: two soft, falling hoots.
+  function owl(when = 0) {
+    for (const [d, f0] of [[0, 400], [0.55, 380]]) {
+      const t = ctx.currentTime + when + d, o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 900;
+      o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 0.9, t + 0.35);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.02, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      o.connect(lp).connect(g); out(g, rand(-0.8, 0.8), 0.8, natureBus); o.start(t); o.stop(t + 0.5);
+    }
+  }
+  // A wind chime (furin) by the shrine: a few high glassy notes, close together.
+  function furin(when = 0) {
+    const base = pick([1760, 1976, 2217]);
+    for (let k = 0, n = 2 + Math.floor(Math.random() * 3); k < n; k++) {
+      const t = ctx.currentTime + when + k * rand(0.12, 0.3), o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = base * pick([1, 1.122, 1.335]);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.012, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      o.connect(g); out(g, rand(0.2, 0.7), 0.7, natureBus); o.start(t); o.stop(t + 1.5);
+    }
+  }
+
   function chirp(when, base) {
     const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.setValueAtTime(base, t); o.frequency.exponentialRampToValueAtTime(base * rand(1.2, 1.5), t + 0.06); o.frequency.exponentialRampToValueAtTime(base * 0.9, t + 0.11);
@@ -123,8 +183,29 @@ const Music = (() => {
 
   function compose() {
     if (!started) return;
-    const night = cfg.time === "night";
+    const night = cfg.time === "night", m = mood();
     let len = 0;
+    if (m) {
+      // a mood picks its instrument by weight
+      const r = Math.random() * Object.values(m.mix).reduce((a, b) => a + b, 0); let acc = 0, inst = "koto";
+      for (const [k, w] of Object.entries(m.mix)) { acc += w; if (r < acc) { inst = k; break; } }
+      if (inst === "flute") { let deg = Math.floor(rand(m.reg[0] + 3, m.reg[1])); const n = 1 + Math.floor(Math.random() * 3); let w = 0.1;
+        for (let k = 0; k < n; k++) { const d = rand(2, 3.8); flute(freq(deg), w, d); w += d - 0.25; deg += pick([-1, 1, -2, 2]); } len = w; }
+      else if (inst === "bowl") { bowl(freq(pick([0, 2, 5])) / 2, 0, 0.045); if (Math.random() < 0.4) bowl(freq(pick([4, 7])) / 2, rand(2, 4), 0.03); len = 5; }
+      else if (inst === "chime") { let deg = Math.floor(rand(8, 12)), w = 0; for (let k = 0, n = 3 + Math.floor(Math.random() * 4); k < n; k++) { chime(freq(deg), w); w += pick([0.25, 0.25, 0.5]); deg += pick([1, 1, 2, -1]); } len = w + 1; }
+      else if (inst === "drum") { drum(0); drum(1.6, 0.08); if (Math.random() < 0.5) koto(freq(m.reg[0]), 0.8, 0.5, true); len = 3; }
+      else {
+        let deg = Math.floor(rand(m.reg[0], m.reg[1])); let w = 0.05;
+        for (let k = 0, n = 2 + Math.floor(Math.random() * 4); k < n; k++) {
+          koto(freq(deg), w, rand(0.5, 0.95), Math.random() < 0.12);
+          w += pick([0.38, 0.5, 0.5, 0.75, 1.1]);
+          deg += Math.random() < 0.5 + m.up ? pick([1, 1, 2]) : pick([-1, -1, -2]); deg = Math.max(m.reg[0], Math.min(m.reg[1] + 2, deg));
+        }
+        len = w;
+      }
+      composeTimer = setTimeout(compose, (len + rand(3.5, 8) * m.pace) * 1000);
+      return;
+    }
     if (Math.random() < (night ? 0.42 : 0.28)) {
       // flute: one to three long tones, high register
       let deg = Math.floor(rand(5, 9)); const n = 1 + Math.floor(Math.random() * 3); let w = 0.1;
@@ -156,6 +237,8 @@ const Music = (() => {
       for (let k = 0; k < 3; k++) blip(k * 0.055, f, 0.008, 0.03, pan, 0.2);
     }
     if (weather === "rain" && Math.random() < 0.55) blip(0, rand(1500, 3200), rand(0.008, 0.02), 0.06, rand(-0.9, 0.9));
+    if (time === "night" && weather !== "rain" && Math.random() < 0.0035) owl();
+    if (place === "bamboo" && weather !== "rain" && Math.random() < 0.006) furin();
     // wind slowly breathing
     const tnow = ctx.currentTime, base = place === "pine" ? 380 : 620;
     windFilter.frequency.setTargetAtTime(base + Math.sin(tnow * 0.23) * 220 + Math.sin(tnow * 0.61) * 90, tnow, 0.3);
@@ -172,8 +255,9 @@ const Music = (() => {
     const wind = (place === "bamboo" ? 0.05 : place === "pine" ? 0.1 : place === "dunes" ? 0.1 : 0.13) * (1 + fog * 0.3) * (weather === "sand" ? 2.2 : 1);
     windGain.gain.setTargetAtTime(wind, t, 1.5);
     rainGain.gain.setTargetAtTime(weather === "rain" ? 0.15 : 0, t, 1.5);
-    droneGain.gain.setTargetAtTime(time === "night" ? 0.06 : time === "day" ? 0.035 : 0.05, t, 3);
-    droneFilter.frequency.setTargetAtTime(time === "night" ? 300 : 460, t, 2);
+    const m = mood(), dm = m ? m.drone : [1, time === "night" ? 300 : 460];
+    droneGain.gain.setTargetAtTime((time === "night" ? 0.06 : time === "day" ? 0.035 : 0.05) * dm[0], t, 3);
+    droneFilter.frequency.setTargetAtTime(dm[1], t, 2);
   }
 
   function start() {
@@ -221,11 +305,19 @@ const Music = (() => {
     musicBus.gain.setTargetAtTime(settings.sound ? settings.music : 0, t, 0.4);
     natureBus.gain.setTargetAtTime(settings.sound ? settings.nature : 0, t, 0.4);
     if (settings.sound && ctx.state === "suspended") ctx.resume();
+    applyScene();
   }
   return {
     start, update,
     setScene(c) { cfg = Object.assign({}, cfg, c); applyScene(); },
     chime() { if (started) koto(freq(7), 0, 0.7); },
+    setFeeling(f) { feelingMood = FEELING_MOOD[f] || null; applyScene(); },
+    // A tap on the guide: Ren answers with two rising koto notes, The Rōnin with a low bowl and one bent string.
+    poke(who) {
+      if (!started) return;
+      if (who === "ronin") { bowl(freq(0) / 2, 0, 0.05); koto(freq(2), 0.15, 0.6, true); }
+      else { koto(freq(5), 0, 0.6); koto(freq(7), 0.22, 0.7); }
+    },
     breath(inhale) { if (started) flute(freq(inhale ? 5 : 3), 0, 3.6, 0.035); },
     finale() { if (!started) return; bell(freq(0) / 2, 0, 0.06); [0, 2, 4, 5, 7].forEach((d, i) => koto(freq(d + 2), 0.25 + i * 0.34, 0.85)); },
   };

@@ -10,7 +10,7 @@ A calm haiku game for peace of mind. You sit beside **Ren**, a retired ronin who
 sword for a brush, in a painted place. You choose what to look at, and the camera follows your
 eye. You build a haiku one line at a time, and every poem you finish goes into your **Scroll**.
 
-In **Moon Dunes**, a desert at night, a different guide sits with you: **the ronin**, a lone
+In **Moon Dunes**, a desert at night, a different guide sits with you: **The Rōnin**, a lone
 wanderer in black with a red armband on his right upper arm and a flat, triangular black hat,
 about as wide as Ren's, that rises to a sharp point.
 
@@ -24,7 +24,7 @@ first visit it works offline.
    (clear or blowing sand in the dunes);
    no fog, light fog or thick fog. What you can write about changes with it: the moon at night,
    fireflies on clear summer nights, the fog when it rolls in.
-3. **Sit and breathe** with Ren, or the ronin in the dunes (skippable).
+3. **Sit and breathe** with Ren, or The Rōnin in the dunes (skippable).
 4. **Line 1 (5 syllables):** pick what draws your eye. The camera moves to it, and you choose one
    of three lines about it.
 5. **Line 2 (7 syllables):** look somewhere else.
@@ -41,6 +41,9 @@ comes to exactly 5 or 7 syllables and doesn't repeat itself. The time of day, we
 shape what it says ("late at night, the old pine sways", "the red gate stands in the fog").
 It needs no server or API key, so it works on GitHub Pages.
 
+**Tap Ren or The Rōnin** to say hello: he stirs, a few leaves (or snowflakes, or grains of sand)
+lift off his hat, and he says a word. Settings can hide the guides; the "with Ren" under the title goes too.
+
 **Look around:** press and drag (or swipe) to move your gaze, and pinch or scroll to lean in.
 The view has a little weight and resists as you stray. When you let go, it drifts slowly back to
 what you were looking at: the tree, the sun, the lantern. Arrow keys work too.
@@ -54,6 +57,13 @@ All sound is generated live in the browser with Web Audio. There are no audio fi
 - **Temple bell:** inharmonic partials, rung now and then, and when a poem is finished.
 - **Drone:** a low, slowly breathing pad.
 - **Nature:** wind, rain and drips, birds at dawn and day, insects on summer nights.
+
+- **Also:** a singing bowl, a music-box chime and a soft low drum for the moods below; a far owl at
+  night, and a wind chime by the shrine.
+
+**Music mood** (Settings): *The scene* lets the time and weather choose, and leans toward the feeling
+you pick for the last line. *Calm*, *Wistful*, *Hopeful* and *Mysterious* each set their own scale,
+pace and instruments.
 
 Melodies use Japanese pentatonic scales: *yo* in daylight, *in* (miyako-bushi) at dusk and night,
 and *hirajoshi* in rain. Long silences between phrases (*ma*) are part of the design.
@@ -108,7 +118,7 @@ index.html              page shell
 css/style.css           interface
 js/verses.js            places, guides, subjects, verse bank, feelings, Ren's lines (all hand-counted)
 js/generator.js         Ren's generator: new 5- and 7-syllable lines from templates and word lists
-js/scene.js             procedural painting, lighting, weather, fog, camera, look-around, Ren and the ronin
+js/scene.js             procedural painting, lighting, weather, fog, camera, look-around, Ren and The Rōnin
 js/music.js             generative music and ambience
 js/ideas.js             "Ask Ren for ideas": Claude (artifact or server) or Ren's notebook
 js/app.js               flow, Scroll, settings
@@ -119,5 +129,5 @@ server.mjs              zero-config Node server for the app and the endpoint
 docs/PLAN.md            design plan and roadmap
 ```
 
-The places, Ren, the ronin and all the art and music are original. The game is inspired by the haiku
+The places, Ren, The Rōnin and all the art and music are original. The game is inspired by the haiku
 moments in open-world samurai games, not a recreation of any of them.

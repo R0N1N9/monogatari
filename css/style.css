@@ -22,6 +22,7 @@ html, body { height: 100%; }
 body { margin: 0; background: var(--night); color: var(--paper); font-family: var(--font-ui); font-size: var(--t-sm); overflow: hidden; }
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #scene.looking { cursor: grabbing; }
+#scene.over-guide { cursor: pointer; }
 .ui {
   position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
   padding-top: calc(env(safe-area-inset-top, 0px) + 12px);

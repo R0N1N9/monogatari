@@ -39,7 +39,7 @@ function syllables(text) {
 
 /* ---------- settings + state ---------- */
 const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const settings = Object.assign({ sound: true, music: 0.65, nature: 0.6, text: 1, gentle: prefersReduced, breath: true, guide: true, ren: true },
+const settings = Object.assign({ sound: true, music: 0.65, nature: 0.6, text: 1, gentle: prefersReduced, breath: true, guide: true, ren: true, mood: "scene" },
   store.get("tb-settings", {}));
 let scroll = store.get("tb-scroll", []);
 const S = { place: Math.min(PLACES.length - 1, store.get("tb-place", 0)), lines: [], used: [], feeling: null, author: "you", phase: "title" };
@@ -64,7 +64,8 @@ function applyScene() {
   Scene.set(S.place, sceneCfg, accent());
   Music.setScene({ place: place().id, ...sceneCfg });
   document.documentElement.style.setProperty("--accent", accent());
-  $(".brand small").textContent = "with " + guide().call;
+  // The "with …" under the title names whoever sits beside you, and goes when the guide is hidden.
+  const sub = $(".brand small"); sub.textContent = settings.ren ? "with " + guide().call : ""; sub.hidden = !settings.ren;
   $("#scene").setAttribute("aria-label", `${place().name}, ${conditions()}: ${place().setting}.${settings.ren ? ` ${guide().who} sits beside you.` : ""}`);
 }
 function saveSettings() { store.set("tb-settings", settings); applySettings(); }
@@ -140,7 +141,7 @@ function changePlace(d) {
 }
 
 function sit() {
-  S.phase = "sit"; S.lines = []; S.used = []; S.feeling = null; S.author = "you";
+  S.phase = "sit"; S.lines = []; S.used = []; S.feeling = null; S.author = "you"; Music.setFeeling(null);
   middle.className = "poem-wrap"; middle.replaceChildren();
   Music.start();
   if (!settings.breath) { say(pick(place().greet), h("div", { class: "row" }, h("button", { class: "primary", onclick: stepOne }, "Begin"))); focusFirst("#panel .primary"); lookHint(); return; }
@@ -255,7 +256,7 @@ function stepThree() {
   focusFirst();
 }
 function pickFeeling(f) {
-  S.feeling = f; Music.chime();
+  S.feeling = f; Music.chime(); Music.setFeeling(f);
   verseChoices({ pool: FEELINGS[f].lines, count: 5, prompt: pick(REN.close5), backLabel: "Choose a different feeling",
     gen: (n, avoid) => Gen.feelingLines(f, n, avoid),
     back: stepThree, then: v => { addLine(v); finish(); } });
@@ -315,6 +316,20 @@ function seg(id, opts, get, set) {
 }
 const row = (lab, small, ctl, forId) => h("div", { class: "setting" }, h("div", {}, h(forId ? "label" : "span", forId ? { for: forId, class: "lab" } : { class: "lab" }, lab), small ? h("small", {}, small) : null), ctl);
 
+const MOODS = [["scene", "The scene"], ["calm", "Calm"], ["wistful", "Wistful"], ["hopeful", "Hopeful"], ["mysterious", "Mysterious"]];
+const guideRow = id => row("Ren and The Rōnin", "Sitting beside you in the scene. Tap one to say hello.",
+  seg(id, [[true, "Shown"], [false, "Hidden"]], () => settings.ren, v => { settings.ren = v; saveSettings(); applyScene(); }));
+
+/* Tapping the guide: he stirs (drawn in the scene), a soft note sounds, and he says a word. */
+let tapTimer, lastTap = "";
+Scene.onGuideTap = () => {
+  Music.start(); Music.poke(place().guide);
+  const lines = guide().taps.filter(l => l !== lastTap); lastTap = pick(lines);
+  const el = h("div", { class: "hint fade-in", role: "status" }, h("b", {}, guide().who + ": "), lastTap);
+  $("#hint-root").replaceChildren(el);
+  clearTimeout(tapTimer); tapTimer = setTimeout(() => el.remove(), 3800);
+};
+
 function openSceneSheet() {
   const setScene = (k, v) => {
     sceneCfg[k] = v; store.set("tb-scene-" + place().id, sceneCfg); Scene.flash(); applyScene();
@@ -324,7 +339,7 @@ function openSceneSheet() {
     row("Time of day", null, seg("set-time", Object.entries(TIME_LABELS), () => sceneCfg.time, v => setScene("time", v))),
     row("Weather", null, seg("set-weather", weathers().map(w => [w, WEATHER_LABELS[w]]), () => sceneCfg.weather, v => setScene("weather", v))),
     row("Fog", null, seg("set-fog", FOG_LABELS.map((l, i) => [i, l.replace(" fog", "")]), () => sceneCfg.fog, v => setScene("fog", v))),
-    row(guide().who, "Sitting beside you in the scene", seg("set-ren", [[true, "Shown"], [false, "Hidden"]], () => settings.ren, v => { settings.ren = v; saveSettings(); applyScene(); })),
+    guideRow("set-ren"),
     h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "link", onclick: () => {
       sceneCfg = Object.assign({}, place().defaults); store.set("tb-scene-" + place().id, {}); Scene.flash(); applyScene(); closeDrawer(); if (S.phase === "title") showTitle();
     } }, "Back to this place's own weather")),
@@ -363,8 +378,10 @@ function openSettings() {
   const canFull = document.fullscreenEnabled && window.top === window;
   openDrawer("Settings", {},
     row("Sound", null, seg("set-sound", [[true, "On"], [false, "Off"]], () => settings.sound, v => { settings.sound = v; if (v) Music.start(); saveSettings(); })),
-    row("Music", "Koto, bamboo flute, a far bell", range("set-music", "music"), "set-music"),
-    row("Nature", "Wind, rain, birds and night insects", range("set-nature", "nature"), "set-nature"),
+    row("Music", "Koto, bamboo flute, singing bowl, chimes, a far bell", range("set-music", "music"), "set-music"),
+    row("Nature", "Wind, rain, birds, night insects, an owl, a wind chime", range("set-nature", "nature"), "set-nature"),
+    row("Music mood", "The scene follows the time, weather and the feeling you choose", seg("set-mood", MOODS, () => settings.mood, v => { settings.mood = v; saveSettings(); })),
+    guideRow("set-ren-settings"),
     row("Text size", null, seg("set-text", [[1, "Normal"], [1.18, "Large"], [1.36, "Larger"]], () => settings.text, v => { settings.text = v; saveSettings(); })),
     row("Motion", "Gentle cuts instead of camera moves, slower particles", seg("set-motion", [[false, "Full"], [true, "Gentle"]], () => settings.gentle, v => { settings.gentle = v; saveSettings(); })),
     row("Breathe before writing", null, seg("set-breath", [[true, "On"], [false, "Off"]], () => settings.breath, v => { settings.breath = v; saveSettings(); })),
