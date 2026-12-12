@@ -133,8 +133,7 @@ input[type="range"] { accent-color: var(--accent); width: 150px; }
 body.gentle .poem .brush { animation: none; clip-path: none; }
 .place-pick .in-season { display: block; font-style: normal; color: var(--accent); font-size: var(--t-xs); letter-spacing: 0.16em; text-transform: uppercase; margin-top: 4px; }
 .story-tag { margin: -4px 0 0; font-style: italic; }
-.choices.poems { grid-template-columns: 1fr; }
-.poem-choice { font-family: var(--font-brush); white-space: pre-line; line-height: 1.45; padding: 0.6em 1em; }
+#set-remind { font: inherit; font-size: var(--t-sm); background: rgba(0,0,0,.3); color: var(--paper); border: 1px solid var(--panel-edge); border-radius: 10px; padding: 0.4em 0.6em; color-scheme: dark; }
 .keepsake-img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--panel-edge); }
 .stories { border: 1px solid var(--panel-edge); border-radius: 10px; padding: 0.6em 1em; margin-bottom: 14px; }
 .stories summary { cursor: pointer; font-family: var(--font-brush); font-size: var(--t-md); }

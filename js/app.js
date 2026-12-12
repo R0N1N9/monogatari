@@ -39,7 +39,7 @@ function syllables(text) {
 
 /* ---------- settings + state ---------- */
 const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const settings = Object.assign({ sound: true, music: 0.65, nature: 0.6, text: 1, gentle: prefersReduced, breath: true, guide: true, ren: true, mood: "scene", clock: true },
+const settings = Object.assign({ sound: true, music: 0.65, nature: 0.6, text: 1, gentle: prefersReduced, breath: true, guide: true, ren: true, mood: "scene", clock: true, remind: "08:00" },
   store.get("tb-settings", {}));
 let scroll = store.get("tb-scroll", []);
 /* Which place is in season by the player's calendar; a first visit opens there. */
@@ -149,8 +149,7 @@ function showTitle() {
     h("div", { class: "row center" },
       h("button", { class: "primary", id: "btn-sit", onclick: sit }, "Sit here"),
       h("button", { class: "link", onclick: openSceneSheet }, "Change the weather"),
-      h("button", { class: "link", onclick: renGift }, `Ask ${guide().call} for a haiku`),
-      h("button", { class: "link", id: "btn-minute", onclick: oneMinute }, "One minute")));
+      h("button", { class: "link", onclick: renGift }, `Ask ${guide().call} for a haiku`)));
 }
 function changePlace(d) {
   S.place = (S.place + d + PLACES.length) % PLACES.length; store.set("tb-place", S.place);
@@ -322,29 +321,23 @@ function renGift() {
   const m = makePoem(); S.lines = m.lines; S.feeling = m.feeling; S.author = "ren"; finish();
 }
 
-/* One minute: a single breath, then three whole poems from this scene. Keep the one that fits. */
-function oneMinute() {
-  S.phase = "quick"; S.lines = []; S.used = []; S.feeling = null; S.author = "you"; Music.start(); Music.setFeeling(null);
-  middle.className = "poem-wrap"; middle.replaceChildren();
-  const choose = () => {
-    if (S.phase !== "quick") return;
-    const poems = [], used = [];
-    for (let i = 0; i < 3; i++) { const m = makePoem(used); poems.push(m); used.push(...m.lines); }
-    say("Three poems from what's here. Keep the one that sounds like this minute.",
-      h("div", { class: "choices poems" }, poems.map(m => h("button", { class: "choice poem-choice", onclick: () => {
-        S.lines = m.lines.slice(); S.feeling = m.feeling; Music.setFeeling(m.feeling); finish();
-      } }, m.lines.join("\n")))),
-      h("div", { class: "row" }, h("button", { class: "link", onclick: choose }, "Three more"), h("button", { class: "link", onclick: showTitle }, "Back")));
-    focusFirst();
-  };
-  if (!settings.breath) return choose();
-  say("One minute, then. One breath first.",
-    h("div", { class: "breath" }, h("div", { class: "ring", id: "ring" }), h("div", { class: "breath-word", id: "bw", "aria-live": "polite" }, "Breathe in")),
-    h("div", { class: "row center" }, h("button", { class: "link", onclick: () => { clearTimeout(S.bt); choose(); } }, "Skip the breath")));
-  const ring = $("#ring"), bw = $("#bw");
-  S.bt = setTimeout(() => { if (S.phase !== "quick") return; ring.classList.add("full"); Music.breath(true);
-    S.bt = setTimeout(() => { if (S.phase !== "quick") return; ring.classList.remove("full"); bw.textContent = "Breathe out"; Music.breath(false);
-      S.bt = setTimeout(choose, 4000); }, 4000); }, 300);
+/* A minute for a haiku: a daily reminder, added to the player's own calendar (a .ics file with a
+   repeating event and an alert). It needs no server and works with any calendar app. */
+function reminderFile(time) {
+  const [hh, mm] = time.split(":").map(Number), d = new Date(), p2 = n => String(n).padStart(2, "0");
+  const day = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`, now = d.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const url = location.origin + location.pathname;
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Three Breaths//EN", "BEGIN:VEVENT",
+    `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@threebreaths`, `DTSTAMP:${now}`,
+    `DTSTART:${day}T${p2(hh)}${p2(mm)}00`, "DURATION:PT1M", "RRULE:FREQ=DAILY",
+    "SUMMARY:A minute for a haiku", `DESCRIPTION:Sit somewhere beautiful. Look at three things. Leave with three lines.\\n${url}`, `URL:${url}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT0M", "DESCRIPTION:A minute for a haiku", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+}
+function addReminder(status) {
+  const b = new Blob([reminderFile(settings.remind)], { type: "text/calendar" }), u = URL.createObjectURL(b), a = h("a", { href: u, download: "three-breaths-reminder.ics" });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  status.textContent = "Open the file to add it to your calendar. It repeats every day.";
 }
 
 /* Keepsakes: the poem over its own painted scene, as a picture to save or share. */
@@ -488,6 +481,12 @@ function openSettings() {
     guideRow("set-ren-settings"),
     row("Time of day", "Follows your clock, until you choose one in Scene", seg("set-clock", [[true, "My clock"], [false, "Each place's own"]], () => settings.clock, v => {
       settings.clock = v; saveSettings(); sceneCfg = loadScene(); applyScene(); })),
+    (() => { const st = h("small", { role: "status" });
+      return h("div", { class: "setting" }, h("div", {}, h("label", { for: "set-remind", class: "lab" }, "A minute for a haiku"),
+        h("small", {}, "A daily reminder in your own calendar"), st),
+        h("div", { class: "row", style: "gap:8px;flex-wrap:nowrap" },
+          h("input", { type: "time", id: "set-remind", value: settings.remind, onchange: e => { if (e.target.value) { settings.remind = e.target.value; saveSettings(); } } }),
+          h("button", { class: "ghost", id: "btn-remind", onclick: () => addReminder(st) }, "Add to calendar"))); })(),
     row("Text size", null, seg("set-text", [[1, "Normal"], [1.18, "Large"], [1.36, "Larger"]], () => settings.text, v => { settings.text = v; saveSettings(); })),
     row("Motion", "Gentle cuts instead of camera moves, slower particles", seg("set-motion", [[false, "Full"], [true, "Gentle"]], () => settings.gentle, v => { settings.gentle = v; saveSettings(); })),
     row("Breathe before writing", null, seg("set-breath", [[true, "On"], [false, "Off"]], () => settings.breath, v => { settings.breath = v; saveSettings(); })),

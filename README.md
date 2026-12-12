@@ -52,7 +52,9 @@ device allows. From the Scroll, *Picture* repaints the poem's scene first.
 **See it there.** In the Scroll, *See it there* takes you back to where a poem was written, with the
 same time of day, weather and fog, and reads it to you in place. *Back* returns you to where you were.
 
-**One minute.** On the title screen: one breath, then three whole poems from the scene. Keep one.
+**A minute for a haiku.** In Settings, choose a time and *Add to calendar*: it downloads a daily
+repeating calendar event with an alert, which any calendar app can add. (A web page on GitHub Pages
+can't send notifications on a schedule by itself; the calendar does it instead.)
 
 **Reasons to come back.**
 - *Your clock:* the time of day follows the clock on your device (dawn, day, dusk, night) until you
@@ -146,7 +148,7 @@ js/scene.js             procedural painting, lighting, weather, fog, camera, loo
 js/music.js             generative music and ambience
 js/ideas.js             "Ask Ren for ideas": Claude (artifact or server) or Ren's notebook
 js/keepsake.js          keepsake pictures (poem over the scene, saved as PNG)
-js/app.js               flow, Scroll, settings, stories, one-minute mode
+js/app.js               flow, Scroll, settings, stories, daily reminder
 audio/                  optional recorded instruments (manifest.json, README.md)
 sw.js, manifest.webmanifest, icons/   installable, offline web app
 lib/ideas.mjs           server-side Claude call (structured JSON output)
