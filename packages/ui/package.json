@@ -1,0 +1,12 @@
+{
+  "name": "@terrain/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Inner Terrain design tokens: the Candlelight and Night themes, state colours, type and radii.",
+  "type": "module",
+  "exports": { "./tokens.css": "./tokens.css", "./tokens.json": "./tokens.json" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs"
+  }
+}

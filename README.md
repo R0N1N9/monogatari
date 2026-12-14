@@ -43,7 +43,25 @@ care. They are not therapy and never replace it.
 
 ## What lives here
 
-This repository is the suite's home; the apps' code lives in their own repositories.
+This repository is the suite's home, and it is becoming its monorepo (the **Inner Terrain** plan:
+one codebase, one encrypted data model, one safety layer). The web apps move in one at a time, with
+their full git history; Sutōri and Brainstorm follow, and Haiku stays native for now.
+
+| | |
+|---|---|
+| [`apps/vagus/`](apps/vagus/) | Vagus: nervous-system regulation with live feedback (moved from R0N1N9/vagus) |
+| [`apps/three-breaths/`](apps/three-breaths/) | Three Breaths: the calm haiku game (moved from R0N1N9/threebreaths) |
+| [`packages/safety/`](packages/safety/) | `@terrain/safety`: crisis lines, grounding and the low-calm threshold, one source for every app |
+| [`packages/ui/`](packages/ui/) | `@terrain/ui`: design tokens, Candlelight and Night themes |
+
+```bash
+npm install
+npm test           # every package and app
+npm run test:e2e   # Vagus and Three Breaths in Chromium (needs Playwright)
+```
+
+Until the suite has its own site, Vagus and Three Breaths keep publishing from their own repositories,
+so their addresses don't change.
 
 | | |
 |---|---|

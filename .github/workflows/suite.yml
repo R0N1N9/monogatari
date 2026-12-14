@@ -1,8 +1,12 @@
-name: Test
+# Tests every app and shared package in the suite on every change.
+name: Suite
 
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -12,9 +16,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Unit tests
+          cache: npm
+      - run: npm ci
+      - name: Syntax checks
+        run: npm run check --workspaces --if-present
+      - name: Unit tests (shared packages and every app)
         run: npm test
       - name: Install Playwright
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - name: End-to-end test (synthetic hum as the microphone, fake heart rate sensor)
+      - name: End-to-end tests (Vagus, Three Breaths)
         run: npm run test:e2e
