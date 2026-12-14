@@ -1,0 +1,19 @@
+{
+  "name": "three-breaths",
+  "version": "0.2.0",
+  "private": true,
+  "description": "A calm haiku game: sit with Ren, look at three things, leave with three lines.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check js/app.js && node --check js/scene.js && node --check js/music.js && node --check js/ideas.js && node --check js/verses.js && node --check js/generator.js && node --check js/help.js && node --check js/keepsake.js",
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0"
+  }
+}
