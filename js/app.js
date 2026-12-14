@@ -502,6 +502,7 @@ addEventListener("keydown", e => {
 });
 $("#btn-scroll").addEventListener("click", openScroll);
 $("#btn-settings").addEventListener("click", openSettings);
+$("#btn-help").addEventListener("click", () => openDrawer("Help now", {}, ...Help.body(h)));
 $("#btn-scene").addEventListener("click", openSceneSheet);
 $("#btn-sound").addEventListener("click", () => { settings.sound = !settings.sound; if (settings.sound) Music.start(); saveSettings(); });
 addEventListener("pointerdown", () => Music.start());

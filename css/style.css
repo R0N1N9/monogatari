@@ -158,3 +158,10 @@ body.gentle .ring { transition-duration: .01s; }
   .tools .ghost { padding: 0.45em 0.8em; }
   .hint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
 }
+
+/* Help now: a warm, quiet red, so it can be found without shouting. */
+.ghost.help-now { margin-left: auto; border-color: rgba(233,162,153,.55); color: #f4c6bf; }
+.help-lead { margin: 0 0 8px; line-height: 1.6; }
+.help-actions { gap: 8px; flex-wrap: nowrap; }
+.help-actions .ghost { text-decoration: none; color: inherit; display: inline-flex; align-items: center; }
+.help-ground ol { margin: 10px 0 0; padding-left: 1.3em; line-height: 1.7; }

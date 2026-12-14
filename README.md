@@ -68,6 +68,10 @@ can't send notifications on a schedule by itself; the calendar does it instead.)
 The view has a little weight and resists as you stray. When you let go, it drifts slowly back to
 what you were looking at: the tree, the sun, the lantern. Arrow keys work too.
 
+**Help now.** The top bar always has *Help now*: crisis lines (988 in the US and Canada, Samaritans in the
+UK and Ireland, Lifeline in Australia, and a link to find one anywhere else) and a short grounding, one sense at
+a time. It works offline. Three Breaths is a quiet game, not a crisis service.
+
 ## Music
 
 All sound is generated live in the browser with Web Audio. There are no audio files unless you add
@@ -115,6 +119,11 @@ npm start                                  # http://localhost:8080, ideas from R
 ANTHROPIC_API_KEY=sk-ant-... npm start     # ideas from Claude
 ```
 
+```bash
+npm test                                   # places, verses, Ren's generator, Help now
+npm run test:e2e                           # plays a whole haiku in Chromium (needs Playwright)
+```
+
 For a static host (GitHub Pages, Netlify, any web server), serve the folder as-is. Everything
 except Claude ideas works.
 
@@ -148,6 +157,7 @@ js/scene.js             procedural painting, lighting, weather, fog, camera, loo
 js/music.js             generative music and ambience
 js/ideas.js             "Ask Ren for ideas": Claude (artifact or server) or Ren's notebook
 js/keepsake.js          keepsake pictures (poem over the scene, saved as PNG)
+js/help.js              Help now: crisis lines and a short grounding
 js/app.js               flow, Scroll, settings, stories, daily reminder
 audio/                  optional recorded instruments (manifest.json, README.md)
 sw.js, manifest.webmanifest, icons/   installable, offline web app
