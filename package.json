@@ -1,0 +1,12 @@
+{
+  "name": "inner-terrain",
+  "private": true,
+  "description": "The Inner Terrain suite: Monogatari's apps and the shared packages under them.",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "check": "npm run check --workspaces --if-present && python3 scripts/check_spec.py"
+  }
+}

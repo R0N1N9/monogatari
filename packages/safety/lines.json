@@ -1,0 +1,18 @@
+{
+  "$comment": "The suite's crisis resources: one source for every app. Apps that can't import it yet are checked against it by test/apps.test.mjs. Keep in step with docs/SAFETY.md.",
+  "lines": [
+    { "where": "US and Canada", "name": "Suicide & Crisis Lifeline", "call": "988", "text": "988" },
+    { "where": "UK and Ireland", "name": "Samaritans", "call": "116 123" },
+    { "where": "Australia", "name": "Lifeline", "call": "13 11 14", "text": "0477 13 11 14" }
+  ],
+  "elsewhere": "https://findahelpline.com",
+  "emergency": "If you might act on thoughts of harming yourself, or you're in danger, call your local emergency number now.",
+  "grounding": [
+    "Five things you can see.",
+    "Four things you can feel: your feet on the floor, the air on your skin.",
+    "Three things you can hear.",
+    "Two things you can smell.",
+    "One slow breath out, longer than the breath in."
+  ],
+  "lowCalm": 20
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@terrain/safety",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Help now for every Inner Terrain app: crisis lines, grounding, the low-calm threshold.",
+  "type": "module",
+  "exports": { ".": "./index.js", "./lines.json": "./lines.json" },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

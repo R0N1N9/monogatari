@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three Breaths</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Sit somewhere beautiful with Ren, look at three things, and leave with three lines. A calm haiku game.">
+<meta name="theme-color" content="#0f1117">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;700&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="A painted landscape"></canvas>
+<div class="ui">
+  <button class="sr-only-focusable" id="btn-hello">Say hello to Ren (H)</button>
+  <div class="topbar">
+    <div class="brand">Three Breaths <small>with Ren</small></div>
+    <button class="ghost help-now" id="btn-help">Help now</button>
+    <div class="tools">
+      <button class="ghost" id="btn-sound" aria-pressed="true">Sound on</button>
+      <button class="ghost" id="btn-scene">Scene</button>
+      <button class="ghost" id="btn-scroll">Your scroll</button>
+      <button class="ghost" id="btn-settings">Settings</button>
+    </div>
+  </div>
+  <div id="middle" class="title"></div>
+  <section id="panel" class="panel" aria-live="polite"></section>
+</div>
+<div id="hint-root"></div>
+<div id="drawer-root"></div>
+<script src="js/verses.js"></script>
+<script src="js/generator.js"></script>
+<script src="js/music.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/ideas.js"></script>
+<script src="js/keepsake.js"></script>
+<script src="js/help.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
